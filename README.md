@@ -152,24 +152,6 @@ The project follows a modular full-stack architecture with a React frontend, Exp
 └─────────────────────────────┘
 ```
 
----
-
-## 📸 Screenshots
-
-### Dashboard
-
-![Dashboard](screenshots/frontend/dashboard.png)
-
-### Performance Overview
-
-![Performance Overview](screenshots/frontend/performance.png)
-
-### Link Management
-
-![Link Management](screenshots/frontend/links-management.png)
-
----
-
 ## 👨‍💻 Author
 
 **Syed Khush**
