@@ -29,7 +29,7 @@ function App() {
 
     fetchUrls();
 
-    // Refresh when the user comes back to the dashboard
+    // Refresh data when the user returns to the dashboard
     const handleFocus = () => {
       loadUrls();
     };
@@ -75,13 +75,14 @@ function App() {
 
   return (
     <div className="app-shell">
+      {/* Header */}
       <header className="navbar">
         <div className="brand">
           <div className="brand-icon">↗</div>
 
           <div>
             <div className="brand-name">Linkly</div>
-            <div className="brand-subtitle">URL Analytics</div>
+            <div className="brand-subtitle">URL Shortener</div>
           </div>
         </div>
 
@@ -92,26 +93,18 @@ function App() {
       </header>
 
       <main className="main-content">
+        {/* URL Shortener */}
         <section className="hero">
-          <div className="hero-badge">
-            <span>✦</span>
-            Simple links. Powerful analytics.
-          </div>
-
-          <h1>
-            Shorten your links.
-            <br />
-            <span>Understand your audience.</span>
-          </h1>
+          <h1>Shorten and manage your links.</h1>
 
           <p>
-            Create clean, shareable URLs and track every click from one simple
-            dashboard.
+            Create short URLs and keep track of how many times they are clicked.
           </p>
 
           <UrlForm refreshUrls={loadUrls} />
         </section>
 
+        {/* Dashboard Overview */}
         <section className="dashboard-section">
           <div className="section-heading">
             <div>
@@ -123,6 +116,7 @@ function App() {
           <DashboardStats urls={urls} />
         </section>
 
+        {/* Links */}
         <section className="links-section">
           <div className="links-header">
             <div>
@@ -136,6 +130,7 @@ function App() {
             </div>
           </div>
 
+          {/* Search and Sort */}
           <div className="toolbar">
             <div className="search-wrapper">
               <span className="search-icon">⌕</span>
@@ -153,6 +148,7 @@ function App() {
                   className="clear-search"
                   type="button"
                   onClick={() => setSearch("")}
+                  aria-label="Clear search"
                 >
                   ×
                 </button>
@@ -163,6 +159,7 @@ function App() {
               className="sort-select"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
+              aria-label="Sort links"
             >
               <option value="newest">Newest first</option>
               <option value="oldest">Oldest first</option>
@@ -170,6 +167,7 @@ function App() {
             </select>
           </div>
 
+          {/* Links List */}
           {loading ? (
             <div className="loading-state">
               <div className="loading-spinner"></div>
@@ -181,6 +179,7 @@ function App() {
         </section>
       </main>
 
+      {/* Footer */}
       <footer className="footer">
         <span>Linkly</span>
         <span>Built with React, Node.js & MySQL</span>

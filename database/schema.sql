@@ -1,0 +1,12 @@
+CREATE DATABASE IF NOT EXISTS url_shortener_db;
+
+USE url_shortener_db;
+
+CREATE TABLE IF NOT EXISTS urls (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    original_url TEXT NOT NULL,
+    short_code VARCHAR(50) NOT NULL UNIQUE,
+    custom_alias VARCHAR(50) UNIQUE,
+    clicks INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
