@@ -1,295 +1,537 @@
 const db = require("../config/db");
 const { nanoid } = require("nanoid");
 
+const {
+  getBaseUrl,
+  validateDestination,
+  validateAlias,
+  validateTitle,
+  validateExpiry,
+} = require("../utils/validateUrl");
+const { parseClick } = require("../utils/parseClick");
+const { notFoundPage, unavailablePage } = require("../utils/pages");
+const {
+  startOfWindow,
+  dayRange,
+  fillDays,
+} = require("../utils/dates");
+
 const MAX_CODE_RETRIES = 5;
-const MAX_URL_LENGTH = 2048;
-const ALLOWED_PROTOCOLS = ["http:", "https:"];
-
-// Resolve the public base URL used to build short links.
-// Returns { baseUrl } or { error }.
-const getBaseUrl = () => {
-  const raw = (process.env.BASE_URL || "").trim();
-
-  if (!raw) {
-    if (process.env.NODE_ENV === "production") {
-      return { error: "BASE_URL is not configured on the server" };
-    }
-    // Safe local fallback for development
-    return { baseUrl: `http://localhost:${process.env.PORT || 5000}` };
-  }
-
-  try {
-    const parsed = new URL(raw);
-
-    if (!ALLOWED_PROTOCOLS.includes(parsed.protocol)) {
-      return { error: "BASE_URL must start with http:// or https://" };
-    }
-
-    return { baseUrl: raw.replace(/\/+$/, "") };
-  } catch {
-    return { error: "BASE_URL is not a valid URL" };
-  }
-};
+const RANGES = { "7d": 7, "30d": 30, all: null };
+const MAX_ALL_RANGE_DAYS = 365;
 
 const isDuplicateEntry = (err) =>
   err && (err.code === "ER_DUP_ENTRY" || err.errno === 1062);
 
+const serverError = (res, err) => {
+  console.error(err);
+
+  return res.status(500).json({
+    success: false,
+    message: "Database Error",
+  });
+};
+
+const configError = (res, error) => {
+  console.error(`Configuration error: ${error}`);
+
+  return res.status(500).json({
+    success: false,
+    message: "Server configuration error",
+  });
+};
+
+// Parse and validate a numeric :id route parameter
+const parseId = (value) => {
+  const id = Number(value);
+  return Number.isInteger(id) && id > 0 ? id : null;
+};
+
+const getStatus = (row) => {
+  if (!row.is_active) return "disabled";
+
+  if (row.expires_at && new Date(row.expires_at).getTime() <= Date.now()) {
+    return "expired";
+  }
+
+  return "active";
+};
+
+// Shape a urls row for API responses
+const formatLink = (row, baseUrl) => ({
+  id: row.id,
+  title: row.title,
+  original_url: row.original_url,
+  short_code: row.short_code,
+  custom_alias: row.custom_alias,
+  short_url: `${baseUrl}/${row.short_code}`,
+  clicks: row.clicks,
+  expires_at: row.expires_at,
+  is_active: Boolean(row.is_active),
+  status: getStatus(row),
+  created_at: row.created_at,
+  updated_at: row.updated_at,
+});
+
+const LINK_COLUMNS = `
+  id, title, original_url, short_code, custom_alias, clicks,
+  expires_at, is_active, created_at, updated_at
+`;
+
+const findLinkById = async (id) => {
+  const [rows] = await db.query(
+    `SELECT ${LINK_COLUMNS} FROM urls WHERE id = ?`,
+    [id],
+  );
+
+  return rows[0] || null;
+};
+
 // Create Short URL
-const shortenUrl = (req, res) => {
-  const { original_url, custom_alias } = req.body || {};
+const shortenUrl = async (req, res) => {
+  const { original_url, custom_alias, title, expires_at } = req.body || {};
 
-  // Validate original URL
-  if (original_url === undefined || original_url === null || original_url === "") {
-    return res.status(400).json({
-      success: false,
-      message: "URL is required",
-    });
+  const destination = validateDestination(original_url);
+  if (destination.error) {
+    return res.status(400).json({ success: false, message: destination.error });
   }
 
-  if (typeof original_url !== "string") {
-    return res.status(400).json({
-      success: false,
-      message: "URL must be a string",
-    });
+  const aliasResult = validateAlias(custom_alias);
+  if (aliasResult.error) {
+    return res.status(400).json({ success: false, message: aliasResult.error });
   }
 
-  const originalUrl = original_url.trim();
-
-  if (originalUrl.length > MAX_URL_LENGTH) {
-    return res.status(400).json({
-      success: false,
-      message: `URL must not exceed ${MAX_URL_LENGTH} characters.`,
-    });
+  const titleResult = validateTitle(title);
+  if (titleResult.error) {
+    return res.status(400).json({ success: false, message: titleResult.error });
   }
 
-  let parsedUrl;
-  try {
-    parsedUrl = new URL(originalUrl);
-  } catch {
-    return res.status(400).json({
-      success: false,
-      message: "Please enter a valid URL",
-    });
-  }
-
-  if (!ALLOWED_PROTOCOLS.includes(parsedUrl.protocol)) {
-    return res.status(400).json({
-      success: false,
-      message: "Only http:// and https:// URLs are allowed",
-    });
-  }
-
-  if (custom_alias !== undefined && custom_alias !== null) {
-    if (typeof custom_alias !== "string") {
-      return res.status(400).json({
-        success: false,
-        message: "Custom alias must be a string",
-      });
-    }
-  }
-
-  // Clean custom alias
-  const alias = custom_alias ? custom_alias.trim() : "";
-
-  // Validate custom alias if provided
-  if (alias) {
-    if (!/^[a-zA-Z0-9-_]+$/.test(alias)) {
-      return res.status(400).json({
-        success: false,
-        message:
-          "Custom alias can only contain letters, numbers, hyphens, and underscores",
-      });
-    }
-
-    if (alias.length < 3 || alias.length > 50) {
-      return res.status(400).json({
-        success: false,
-        message: "Custom alias must be between 3 and 50 characters",
-      });
-    }
+  const expiryResult = validateExpiry(expires_at);
+  if (expiryResult.error) {
+    return res.status(400).json({ success: false, message: expiryResult.error });
   }
 
   // Make sure short links can be built before touching the database
   const { baseUrl, error: baseUrlError } = getBaseUrl();
+  if (baseUrlError) return configError(res, baseUrlError);
 
-  if (baseUrlError) {
-    console.error(`Configuration error: ${baseUrlError}`);
-
-    return res.status(500).json({
-      success: false,
-      message: "Server configuration error",
-    });
-  }
-
-  const customAlias = alias || null;
+  const customAlias = aliasResult.alias;
 
   // The UNIQUE constraints on short_code / custom_alias are the source of
   // truth, so we insert directly and react to ER_DUP_ENTRY. This is safe
   // under concurrent requests (no check-then-insert race).
   const insertSql = `
     INSERT INTO urls
-    (original_url, short_code, custom_alias)
-    VALUES (?, ?, ?)
+    (original_url, short_code, custom_alias, title, expires_at)
+    VALUES (?, ?, ?, ?, ?)
   `;
 
-  const attemptInsert = (attempt) => {
-    const short_code = customAlias || nanoid(6);
+  try {
+    for (let attempt = 1; attempt <= MAX_CODE_RETRIES; attempt++) {
+      const shortCode = customAlias || nanoid(6);
 
-    db.query(insertSql, [originalUrl, short_code, customAlias], (err, result) => {
-      if (err) {
-        if (isDuplicateEntry(err)) {
-          if (customAlias) {
-            return res.status(409).json({
-              success: false,
-              message: "This custom alias is already taken",
-            });
-          }
+      try {
+        const [result] = await db.query(insertSql, [
+          destination.url,
+          shortCode,
+          customAlias,
+          titleResult.title,
+          expiryResult.expiresAt,
+        ]);
 
-          // Random short-code collision: retry with a bounded count
-          if (attempt < MAX_CODE_RETRIES) {
-            return attemptInsert(attempt + 1);
-          }
+        const link = await findLinkById(result.insertId);
 
-          console.error(
-            `Could not generate a unique short code after ${MAX_CODE_RETRIES} attempts`,
-          );
+        return res.status(201).json({
+          success: true,
+          message: "Short URL created successfully",
+          data: formatLink(link, baseUrl),
+        });
+      } catch (err) {
+        if (!isDuplicateEntry(err)) throw err;
 
-          return res.status(503).json({
+        if (customAlias) {
+          return res.status(409).json({
             success: false,
-            message: "Could not generate a unique short code. Please try again.",
+            message: "This custom alias is already taken",
           });
         }
-
-        console.error(err);
-
-        return res.status(500).json({
-          success: false,
-          message: "Database Error",
-        });
+        // Random short-code collision: loop and retry with a new code
       }
+    }
 
-      res.json({
-        success: true,
-        id: result.insertId,
-        original_url: originalUrl,
-        short_code,
-        custom_alias: customAlias,
-        short_url: `${baseUrl}/${short_code}`,
-      });
+    console.error(
+      `Could not generate a unique short code after ${MAX_CODE_RETRIES} attempts`,
+    );
+
+    return res.status(503).json({
+      success: false,
+      message: "Could not generate a unique short code. Please try again.",
     });
-  };
+  } catch (err) {
+    return serverError(res, err);
+  }
+};
 
-  attemptInsert(1);
+// Record one click and bump the running total. Runs after the redirect has
+// been sent, so failures here never affect the visitor.
+const logClick = async (urlId, click) => {
+  await db.query(
+    `INSERT INTO clicks
+      (url_id, clicked_at, referrer, user_agent, device_type, browser, os, ip_hash)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      urlId,
+      new Date(),
+      click.referrer,
+      click.userAgent,
+      click.deviceType,
+      click.browser,
+      click.os,
+      click.ipHash,
+    ],
+  );
+
+  await db.query("UPDATE urls SET clicks = clicks + 1 WHERE id = ?", [urlId]);
 };
 
 // Redirect using Short Code or Custom Alias
-const redirectUrl = (req, res) => {
+const redirectUrl = async (req, res) => {
   const { shortCode } = req.params;
 
-  const sql = `
-    SELECT *
-    FROM urls
-    WHERE short_code = ?
-       OR custom_alias = ?
-    LIMIT 1
-  `;
+  try {
+    const [rows] = await db.query(
+      `SELECT id, original_url, expires_at, is_active
+       FROM urls
+       WHERE short_code = ? OR custom_alias = ?
+       LIMIT 1`,
+      [shortCode, shortCode],
+    );
 
-  db.query(sql, [shortCode, shortCode], (err, results) => {
-    if (err) {
-      console.error(err);
-
-      return res.status(500).json({
-        success: false,
-        message: "Database Error",
-      });
+    if (rows.length === 0) {
+      return res.status(404).type("html").send(notFoundPage());
     }
 
-    if (results.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: "Short URL not found",
-      });
+    const url = rows[0];
+    const status = getStatus(url);
+
+    if (status !== "active") {
+      return res.status(410).type("html").send(unavailablePage(status));
     }
 
-    const url = results[0];
+    res.redirect(url.original_url);
 
-    const updateSql = "UPDATE urls SET clicks = clicks + 1 WHERE id = ?";
-
-    db.query(updateSql, [url.id], (updateErr) => {
-      if (updateErr) {
-        console.error(updateErr);
-      }
-
-      res.redirect(url.original_url);
+    // Fire and forget: the visitor is already on their way
+    setImmediate(() => {
+      logClick(url.id, parseClick(req)).catch((err) =>
+        console.error("Failed to log click:", err.message),
+      );
     });
-  });
+  } catch (err) {
+    console.error(err);
+
+    return res
+      .status(500)
+      .type("html")
+      .send(unavailablePage("error"));
+  }
 };
 
-// Get All URLs
-const getAllUrls = (req, res) => {
-  const sql = `
-    SELECT
-      id,
-      original_url,
-      short_code,
-      custom_alias,
-      clicks,
-      created_at
-    FROM urls
-    ORDER BY id DESC
-  `;
+// Get All URLs (with a 7-day sparkline for each link)
+const getAllUrls = async (req, res) => {
+  const { baseUrl, error: baseUrlError } = getBaseUrl();
+  if (baseUrlError) return configError(res, baseUrlError);
 
-  db.query(sql, (err, results) => {
-    if (err) {
-      console.error(err);
+  try {
+    const since = startOfWindow(7);
+    const keys = dayRange(since);
 
-      return res.status(500).json({
-        success: false,
-        message: "Database Error",
-      });
+    const [[links], [daily]] = await Promise.all([
+      db.query(`SELECT ${LINK_COLUMNS} FROM urls ORDER BY id DESC`),
+      db.query(
+        `SELECT url_id, DATE_FORMAT(clicked_at, '%Y-%m-%d') AS date, COUNT(*) AS clicks
+         FROM clicks
+         WHERE clicked_at >= ?
+         GROUP BY url_id, date`,
+        [since],
+      ),
+    ]);
+
+    const perUrl = new Map();
+    daily.forEach((row) => {
+      if (!perUrl.has(row.url_id)) perUrl.set(row.url_id, []);
+      perUrl.get(row.url_id).push(row);
+    });
+
+    const data = links.map((row) => ({
+      ...formatLink(row, baseUrl),
+      sparkline: fillDays(perUrl.get(row.id) || [], keys).map((d) => d.clicks),
+    }));
+
+    res.json({
+      success: true,
+      message: "URLs fetched successfully",
+      data,
+    });
+  } catch (err) {
+    return serverError(res, err);
+  }
+};
+
+// Get one URL with its totals
+const getUrlById = async (req, res) => {
+  const id = parseId(req.params.id);
+  if (!id) {
+    return res.status(400).json({ success: false, message: "Invalid URL id" });
+  }
+
+  const { baseUrl, error: baseUrlError } = getBaseUrl();
+  if (baseUrlError) return configError(res, baseUrlError);
+
+  try {
+    const link = await findLinkById(id);
+
+    if (!link) {
+      return res.status(404).json({ success: false, message: "URL not found" });
+    }
+
+    const [[totals]] = await db.query(
+      `SELECT
+         COALESCE(SUM(clicked_at >= ?), 0) AS clicks_7d,
+         COALESCE(SUM(clicked_at >= ?), 0) AS clicks_30d,
+         COUNT(DISTINCT ip_hash) AS unique_visitors,
+         MAX(clicked_at) AS last_clicked_at
+       FROM clicks
+       WHERE url_id = ?`,
+      [startOfWindow(7), startOfWindow(30), id],
+    );
+
+    res.json({
+      success: true,
+      message: "URL fetched successfully",
+      data: {
+        ...formatLink(link, baseUrl),
+        clicks_7d: Number(totals.clicks_7d),
+        clicks_30d: Number(totals.clicks_30d),
+        unique_visitors: Number(totals.unique_visitors),
+        last_clicked_at: totals.last_clicked_at,
+      },
+    });
+  } catch (err) {
+    return serverError(res, err);
+  }
+};
+
+// Edit destination, title, expiry, active flag
+const updateUrl = async (req, res) => {
+  const id = parseId(req.params.id);
+  if (!id) {
+    return res.status(400).json({ success: false, message: "Invalid URL id" });
+  }
+
+  const body = req.body || {};
+  const has = (key) => Object.prototype.hasOwnProperty.call(body, key);
+
+  const fields = [];
+  const values = [];
+
+  if (has("original_url")) {
+    const result = validateDestination(body.original_url);
+    if (result.error) {
+      return res.status(400).json({ success: false, message: result.error });
+    }
+    fields.push("original_url = ?");
+    values.push(result.url);
+  }
+
+  if (has("title")) {
+    const result = validateTitle(body.title);
+    if (result.error) {
+      return res.status(400).json({ success: false, message: result.error });
+    }
+    fields.push("title = ?");
+    values.push(result.title);
+  }
+
+  if (has("expires_at")) {
+    const result = validateExpiry(body.expires_at);
+    if (result.error) {
+      return res.status(400).json({ success: false, message: result.error });
+    }
+    fields.push("expires_at = ?");
+    values.push(result.expiresAt);
+  }
+
+  if (has("is_active")) {
+    if (typeof body.is_active !== "boolean") {
+      return res
+        .status(400)
+        .json({ success: false, message: "is_active must be true or false" });
+    }
+    fields.push("is_active = ?");
+    values.push(body.is_active ? 1 : 0);
+  }
+
+  if (fields.length === 0) {
+    return res.status(400).json({
+      success: false,
+      message: "Nothing to update. Provide original_url, title, expires_at or is_active",
+    });
+  }
+
+  const { baseUrl, error: baseUrlError } = getBaseUrl();
+  if (baseUrlError) return configError(res, baseUrlError);
+
+  try {
+    const [result] = await db.query(
+      `UPDATE urls SET ${fields.join(", ")} WHERE id = ?`,
+      [...values, id],
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ success: false, message: "URL not found" });
+    }
+
+    const link = await findLinkById(id);
+
+    res.json({
+      success: true,
+      message: "URL updated successfully",
+      data: formatLink(link, baseUrl),
+    });
+  } catch (err) {
+    return serverError(res, err);
+  }
+};
+
+// Analytics for one URL
+const getUrlAnalytics = async (req, res) => {
+  const id = parseId(req.params.id);
+  if (!id) {
+    return res.status(400).json({ success: false, message: "Invalid URL id" });
+  }
+
+  const range = req.query.range === undefined ? "7d" : String(req.query.range);
+
+  if (!Object.prototype.hasOwnProperty.call(RANGES, range)) {
+    return res.status(400).json({
+      success: false,
+      message: "range must be one of 7d, 30d or all",
+    });
+  }
+
+  try {
+    const link = await findLinkById(id);
+
+    if (!link) {
+      return res.status(404).json({ success: false, message: "URL not found" });
+    }
+
+    const days = RANGES[range];
+    const since = days ? startOfWindow(days) : null;
+    const sinceClause = since ? "AND clicked_at >= ?" : "";
+    const params = since ? [id, since] : [id];
+
+    // Column names below are fixed literals, never user input
+    const breakdown = async (column, limit) => {
+      const [rows] = await db.query(
+        `SELECT ${column} AS name, COUNT(*) AS clicks
+         FROM clicks
+         WHERE url_id = ? ${sinceClause}
+         GROUP BY name
+         ORDER BY clicks DESC, name ASC
+         LIMIT ${limit}`,
+        params,
+      );
+
+      return rows.map((row) => ({ name: row.name, clicks: Number(row.clicks) }));
+    };
+
+    const [
+      [[totals]],
+      [dailyRows],
+      topReferrers,
+      devices,
+      browsers,
+      operatingSystems,
+    ] = await Promise.all([
+      db.query(
+        `SELECT COUNT(*) AS clicks, COUNT(DISTINCT ip_hash) AS unique_visitors,
+                MIN(clicked_at) AS first_click
+         FROM clicks WHERE url_id = ? ${sinceClause}`,
+        params,
+      ),
+      db.query(
+        `SELECT DATE_FORMAT(clicked_at, '%Y-%m-%d') AS date, COUNT(*) AS clicks
+         FROM clicks WHERE url_id = ? ${sinceClause}
+         GROUP BY date`,
+        params,
+      ),
+      breakdown("COALESCE(referrer, 'Direct')", 10),
+      breakdown("device_type", 5),
+      breakdown("browser", 8),
+      breakdown("os", 8),
+    ]);
+
+    // Zero-filled day series. "all" starts at the first click (capped).
+    let start = since;
+    if (!start) {
+      const earliest = totals.first_click
+        ? new Date(totals.first_click)
+        : startOfWindow(7);
+      const cap = startOfWindow(MAX_ALL_RANGE_DAYS);
+      start = earliest < cap ? cap : earliest;
     }
 
     res.json({
       success: true,
-      count: results.length,
-      data: results,
+      message: "Analytics fetched successfully",
+      data: {
+        range,
+        totals: {
+          clicks: Number(totals.clicks),
+          unique_visitors: Number(totals.unique_visitors),
+        },
+        clicks_by_day: fillDays(dailyRows, dayRange(start)),
+        top_referrers: topReferrers,
+        devices,
+        browsers,
+        operating_systems: operatingSystems,
+      },
     });
-  });
+  } catch (err) {
+    return serverError(res, err);
+  }
 };
 
-// Delete URL
-const deleteUrl = (req, res) => {
-  const { id } = req.params;
+// Delete URL (clicks are removed by the foreign key cascade)
+const deleteUrl = async (req, res) => {
+  const id = parseId(req.params.id);
+  if (!id) {
+    return res.status(400).json({ success: false, message: "Invalid URL id" });
+  }
 
-  const sql = "DELETE FROM urls WHERE id = ?";
-
-  db.query(sql, [id], (err, result) => {
-    if (err) {
-      console.error(err);
-
-      return res.status(500).json({
-        success: false,
-        message: "Database Error",
-      });
-    }
+  try {
+    const [result] = await db.query("DELETE FROM urls WHERE id = ?", [id]);
 
     if (result.affectedRows === 0) {
-      return res.status(404).json({
-        success: false,
-        message: "URL not found",
-      });
+      return res.status(404).json({ success: false, message: "URL not found" });
     }
 
     res.json({
       success: true,
       message: "URL deleted successfully",
     });
-  });
+  } catch (err) {
+    return serverError(res, err);
+  }
 };
 
 module.exports = {
   shortenUrl,
   redirectUrl,
   getAllUrls,
+  getUrlById,
+  updateUrl,
+  getUrlAnalytics,
   deleteUrl,
 };
