@@ -197,10 +197,102 @@ Each completed feature will be tested before moving to the next development phas
 
 ---
 
+# 15. Manual Test Checklist (Version 2.0)
+
+Use a development database loaded with `database/seed.sql`. Start the server (`npm run dev` in `server/`) and the client (`npm run dev` in `client/`). Tick each item.
+
+## 15.1 Database
+
+- [ ] `schema.sql` runs on an empty server and creates `urls` and `clicks`.
+- [ ] On a database from the old schema, `migration_001` and then `migration_002` run without errors.
+- [ ] Running each migration a second time also succeeds.
+- [ ] `seed.sql` loads about 10 links and 420 clicks, and `urls.clicks` matches the number of click rows per link.
+
+## 15.2 Creating links
+
+- [ ] Landing page: paste a URL and click Shorten. A result card appears with a short URL, Copy, View details and a QR code.
+- [ ] A URL without `https://` (for example `example.com/page`) is accepted.
+- [ ] Options: title, custom alias and expiry are saved and shown on the link page.
+- [ ] A duplicate alias shows "This custom alias is already taken".
+- [ ] A reserved alias (`dashboard`) is rejected.
+- [ ] `ftp://example.com` is rejected.
+- [ ] A link to the app's own address (your `BASE_URL`) is rejected.
+- [ ] `http://localhost:3000` and `http://192.168.1.10` are rejected.
+- [ ] An expiry date in the past is rejected.
+- [ ] Creating more than 20 links within 15 minutes returns a "Too many links" message (lower `RATE_LIMIT_MAX` to test faster).
+
+## 15.3 Redirects and tracking
+
+- [ ] Opening a short URL redirects to the destination.
+- [ ] The click count on the dashboard increases by one after a redirect.
+- [ ] A new row appears in Recent clicks with the right time, browser and OS.
+- [ ] Open the short link from a phone: device shows as mobile with its vendor and model, and the OS and browser are correct.
+- [ ] Open the link from a page on another site: the referrer shows that site's hostname. Typing the URL directly shows "Direct".
+- [ ] Opening from your own computer shows location "Unknown" (local address).
+- [ ] An unknown short code (`/doesnotexist`) shows the 404 page.
+- [ ] A disabled link shows the 410 "This link is disabled" page.
+- [ ] A link past its expiry shows the 410 "This link has expired" page.
+- [ ] The redirect feels instant (the click is saved afterwards).
+- [ ] In the database, `clicks.ip_hash` holds a 64-character hash and no column contains the real IP.
+
+## 15.4 Dashboard
+
+- [ ] Four stat cards show total links, total clicks, clicks today and the top link; hovering the top link shows its full title.
+- [ ] The 30-day clicks chart renders a single blue line.
+- [ ] The links table shows title, short URL, destination, status badge, clicks, 7-day sparkline and created date.
+- [ ] Links with an expiry show "Expires ..." or "Expired ..." under the status.
+- [ ] Search finds links by title, URL and short code; clearing it restores the list.
+- [ ] Status filter (Active, Expired, Disabled) and sort (Newest, Oldest, Most clicks) work.
+- [ ] The Copy button copies the short URL and shows a toast.
+- [ ] Delete opens a confirmation dialog; Cancel keeps the link, Delete removes it and shows a toast.
+- [ ] Clicking a link title opens its details page.
+- [ ] With no links, the empty state with a "Shorten a link" button is shown.
+- [ ] With the server stopped, an error card with Retry is shown, and Retry works once the server is back.
+
+## 15.5 Link details
+
+- [ ] Header shows title, status badge, short URL with copy button, destination and dates.
+- [ ] Stat cards show total clicks, last 7 days, unique visitors and last click.
+- [ ] The range control (7 days, 30 days, All time) changes the chart, referrers, countries and breakdowns.
+- [ ] Top referrers and Top countries show bars; countries use full names (no flags) and unknown locations show "Unknown".
+- [ ] Devices, Browsers and Operating systems donuts render with a legend and percentages; names such as macOS and iOS keep their capitalization.
+- [ ] The QR code scans to the short URL, and Download PNG saves a file.
+- [ ] Recent clicks lists up to 50 clicks, 10 per page; Previous and Next work and are disabled at the ends.
+- [ ] A link with no clicks shows "No clicks yet" messages instead of empty charts.
+- [ ] Edit: change title, destination and expiry; the page updates and the short URL stays the same.
+- [ ] Edit: clear the expiry field and save; the expiry disappears.
+- [ ] Edit: change only the title of an already expired link; it saves without an expiry error.
+- [ ] Disable turns the badge gray and the button becomes Enable; the short URL shows the 410 page. Enable restores it.
+- [ ] Delete asks for confirmation, removes the link and returns to the dashboard.
+- [ ] `/links/99999` shows "Link not found"; `/links/abc` also shows it.
+- [ ] `/some/unknown/page` shows the 404 page.
+
+## 15.6 Responsive layout
+
+Test at about 390 px wide (browser device mode or a phone).
+
+- [ ] The navbar collapses into a menu button, and the menu opens and closes.
+- [ ] Landing page: input and button stack; Options fields stack.
+- [ ] Dashboard: stat cards form two columns; the table shows title, short URL, status, clicks and actions without sideways scrolling of the page.
+- [ ] Link details: actions fit on one row, charts fit the screen, Recent clicks scrolls sideways inside its card.
+- [ ] No page has a horizontal scrollbar.
+
+## 15.7 API (Postman)
+
+- [ ] Import the collection and the Tinyroute Local environment, then run the whole collection; all requests and tests pass.
+
+## 15.8 Build
+
+- [ ] `npm run lint` and `npm run build` in `client/` finish without errors or warnings.
+- [ ] The landing page does not download the chart code (check the Network tab); opening the dashboard does.
+
+---
+
 # Document Revision History
 
-| Version | Date      | Description          |
-| ------- | --------- | -------------------- |
-| 1.0.0   | July 2026 | Initial Testing Plan |
+| Version | Date          | Description                                |
+| ------- | ------------- | ------------------------------------------ |
+| 1.0.0   | July 2026     | Initial Testing Plan                       |
+| 2.0.0   | November 2026 | Added the manual test checklist for v2.0   |
 
 ---
