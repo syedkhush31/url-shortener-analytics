@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { FiCopy, FiTrash2, FiExternalLink } from "react-icons/fi";
 import StatusBadge from "./StatusBadge";
-import Sparkline from "./Sparkline";
+import { Sparkline } from "./charts";
 import Skeleton from "./Skeleton";
 import {
   formatDate,

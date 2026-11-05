@@ -44,6 +44,49 @@ export const getExpiryText = (link) => {
   return link.status === "expired" ? `Expired ${date}` : `Expires ${date}`;
 };
 
+let regionNames = null;
+
+// "AE" -> "United Arab Emirates" (built-in Intl, no flags or extra data)
+export const getCountryName = (code) => {
+  if (!code || code === "Unknown") return "Unknown";
+
+  try {
+    regionNames =
+      regionNames || new Intl.DisplayNames(["en"], { type: "region" });
+    return regionNames.of(code) || code;
+  } catch {
+    return code;
+  }
+};
+
+// "Dubai, United Arab Emirates", "United Arab Emirates" or "Unknown"
+export const formatLocation = (click) => {
+  const country = getCountryName(click.country);
+
+  if (country === "Unknown") return "Unknown";
+
+  return click.city ? `${click.city}, ${country}` : country;
+};
+
+// "Apple iPhone", "Samsung SM-S918B" or the device type ("Desktop")
+export const formatDevice = (click) => {
+  const name = [click.device_vendor, click.device_model]
+    .filter(Boolean)
+    .join(" ");
+
+  if (name) return name;
+
+  return click.device_type.charAt(0).toUpperCase() + click.device_type.slice(1);
+};
+
+export const formatClickTime = (value) =>
+  new Date(value).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
 const pad = (n) => String(n).padStart(2, "0");
 
 // ISO string -> value for <input type="datetime-local"> (local time)

@@ -30,7 +30,8 @@ VALUES
 
 -- Generate click rows
 INSERT INTO `clicks`
-  (`url_id`, `clicked_at`, `referrer`, `user_agent`, `device_type`, `browser`, `os`, `ip_hash`)
+  (`url_id`, `clicked_at`, `referrer`, `user_agent`, `device_type`, `device_vendor`,
+   `device_model`, `browser`, `os`, `country`, `city`, `language`, `ip_hash`)
 WITH RECURSIVE seq (n) AS (
   SELECT 1
   UNION ALL
@@ -45,12 +46,24 @@ rnd AS (
     CRC32(CONCAT('os', n)) MOD 100 AS r_os,
     CRC32(CONCAT('br', n)) MOD 100 AS r_br,
     (CRC32(CONCAT('time', n)) MOD 10000) / 10000 AS r_time,
-    CRC32(CONCAT('ip', n)) MOD 220 AS visitor
+    CRC32(CONCAT('ip', n)) MOD 220 AS visitor,
+    CRC32(CONCAT('lang', n)) MOD 100 AS r_lang,
+    -- Location is derived from the visitor, so one visitor stays in one place
+    CRC32(CONCAT('geo', CRC32(CONCAT('ip', n)) MOD 220)) MOD 100 AS r_geo,
+    CRC32(CONCAT('city', CRC32(CONCAT('ip', n)) MOD 220)) MOD 3 AS r_city
   FROM seq
 ),
 picked AS (
   SELECT
-    n, r_ref, r_br, r_time, visitor,
+    n, r_ref, r_br, r_os, r_lang, r_city, r_time, visitor,
+    CASE
+      WHEN r_geo < 24 THEN 'SA'
+      WHEN r_geo < 40 THEN 'AE'
+      WHEN r_geo < 60 THEN 'IN'
+      WHEN r_geo < 78 THEN 'US'
+      WHEN r_geo < 90 THEN 'GB'
+      ELSE 'EG'
+    END AS country,
     CASE
       WHEN r_link < 22 THEN 1
       WHEN r_link < 39 THEN 2
@@ -98,12 +111,44 @@ SELECT
     END) AS user_agent,
   p.device_type,
   CASE
+    WHEN p.os = 'iOS' THEN 'Apple'
+    WHEN p.os = 'macOS' THEN 'Apple'
+    WHEN p.os = 'Android' AND p.device_type = 'tablet' THEN 'Samsung'
+    WHEN p.os = 'Android' THEN ELT(1 + (p.r_os MOD 4), 'Samsung', 'Samsung', 'Google', 'Xiaomi')
+    ELSE NULL
+  END AS device_vendor,
+  CASE
+    WHEN p.os = 'iOS' AND p.device_type = 'tablet' THEN 'iPad'
+    WHEN p.os = 'iOS' THEN 'iPhone'
+    WHEN p.os = 'macOS' THEN 'Macintosh'
+    WHEN p.os = 'Android' AND p.device_type = 'tablet' THEN 'SM-X710'
+    WHEN p.os = 'Android' THEN ELT(1 + (p.r_os MOD 4), 'SM-S918B', 'SM-A546E', 'Pixel 8', '23049PCD8G')
+    ELSE NULL
+  END AS device_model,
+  CASE
     WHEN p.os = 'iOS' THEN IF(p.r_br < 80, 'Mobile Safari', 'Chrome')
     WHEN p.os = 'macOS' THEN ELT(1 + (p.r_br MOD 4), 'Safari', 'Chrome', 'Chrome', 'Firefox')
     WHEN p.os = 'Android' THEN IF(p.r_br < 85, 'Chrome', IF(p.r_br < 95, 'Samsung Internet', 'Firefox'))
     ELSE ELT(1 + (p.r_br MOD 10), 'Chrome', 'Chrome', 'Chrome', 'Chrome', 'Chrome', 'Edge', 'Edge', 'Firefox', 'Firefox', 'Opera')
   END AS browser,
   p.os,
+  p.country,
+  CASE p.country
+    WHEN 'SA' THEN ELT(1 + p.r_city, 'Riyadh', 'Jeddah', 'Dammam')
+    WHEN 'AE' THEN ELT(1 + p.r_city, 'Dubai', 'Abu Dhabi', 'Sharjah')
+    WHEN 'IN' THEN ELT(1 + p.r_city, 'Mumbai', 'Bengaluru', 'New Delhi')
+    WHEN 'US' THEN ELT(1 + p.r_city, 'New York', 'San Francisco', 'Austin')
+    WHEN 'GB' THEN ELT(1 + p.r_city, 'London', 'Manchester', 'Birmingham')
+    ELSE ELT(1 + p.r_city, 'Cairo', 'Alexandria', 'Giza')
+  END AS city,
+  CASE p.country
+    WHEN 'SA' THEN 'ar-SA'
+    WHEN 'AE' THEN IF(p.r_lang < 50, 'ar-AE', 'en-US')
+    WHEN 'IN' THEN IF(p.r_lang < 70, 'en-IN', 'hi-IN')
+    WHEN 'US' THEN 'en-US'
+    WHEN 'GB' THEN 'en-GB'
+    ELSE 'ar-EG'
+  END AS language,
   SHA2(CONCAT('seed-visitor-', p.visitor), 256) AS ip_hash
 FROM picked p
 JOIN `urls` u ON u.id = p.url_id;

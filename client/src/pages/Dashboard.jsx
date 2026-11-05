@@ -3,7 +3,7 @@ import toast from "react-hot-toast";
 import { FiSearch, FiX, FiLink, FiAlertCircle } from "react-icons/fi";
 import { Link } from "react-router-dom";
 import DashboardStats from "../components/DashboardStats";
-import ClicksChart from "../components/ClicksChart";
+import { ClicksChart } from "../components/charts";
 import UrlList, { UrlListSkeleton } from "../components/UrlList";
 import ConfirmDialog from "../components/ConfirmDialog";
 import EmptyState from "../components/EmptyState";

@@ -1,0 +1,536 @@
+{
+  "info": {
+    "name": "Tinyroute",
+    "description": "Every Tinyroute API endpoint with example requests. Select the \"Tinyroute Local\" environment (base_url = http://localhost:5000) and run \"Shorten a link\" first: its test script stores link_id and short_code, which the other requests reuse.\n\nAll JSON responses use the shape { success, message, data }.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:5000",
+      "type": "string"
+    },
+    {
+      "key": "link_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "short_code",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Links",
+      "item": [
+        {
+          "name": "Shorten a link",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Response has { success, message, data }', () => {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data).to.have.property('short_url');",
+                  "});",
+                  "pm.collectionVariables.set('link_id', body.data.id);",
+                  "pm.collectionVariables.set('short_code', body.data.short_code);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"original_url\": \"https://example.com/docs/getting-started\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/shorten",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "shorten"
+              ]
+            },
+            "description": "Create a short link. Only `original_url` is required. Rate limited per IP (default 20 per 15 minutes); extra requests return 429."
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"original_url\": \"https://example.com/docs/getting-started\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/shorten",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "shorten"
+                  ]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Short URL created successfully\",\n  \"data\": {\n    \"id\": 12,\n    \"title\": null,\n    \"original_url\": \"https://example.com/docs/getting-started\",\n    \"short_code\": \"hYOcVw\",\n    \"custom_alias\": null,\n    \"short_url\": \"http://localhost:5000/hYOcVw\",\n    \"clicks\": 0,\n    \"expires_at\": null,\n    \"is_active\": true,\n    \"status\": \"active\",\n    \"created_at\": \"2026-11-05T07:31:41.000Z\",\n    \"updated_at\": \"2026-11-05T07:31:41.000Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Shorten a link (title, alias, expiry)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 or 409 (alias already taken)', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));",
+                  "if (pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set('link_id', body.data.id);",
+                  "  pm.collectionVariables.set('short_code', body.data.short_code);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"original_url\": \"https://example.com/blog/summer-sale\",\n  \"title\": \"Summer sale\",\n  \"custom_alias\": \"postman-demo\",\n  \"expires_at\": \"2030-12-31T23:59:59.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/shorten",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "shorten"
+              ]
+            },
+            "description": "Optional fields:\n- `title` (max 255 characters)\n- `custom_alias` (3-50 characters: letters, numbers, hyphen, underscore; `api`, `dashboard`, `links` and `assets` are reserved)\n- `expires_at` (ISO 8601 date in the future)\n\nReturns 409 if the alias is already taken."
+          },
+          "response": []
+        },
+        {
+          "name": "List links",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('data is an array', () => pm.expect(pm.response.json().data).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/urls",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "urls"
+              ]
+            },
+            "description": "All links, newest first. Each item includes `status` (active, expired or disabled) and `sparkline` (clicks per day for the last 7 days)."
+          },
+          "response": []
+        },
+        {
+          "name": "Get a link",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has totals', () => {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d).to.have.property('clicks_7d');",
+                  "  pm.expect(d).to.have.property('unique_visitors');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/urls/{{link_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "urls",
+                "{{link_id}}"
+              ]
+            },
+            "description": "One link with its totals: `clicks`, `clicks_7d`, `clicks_30d`, `unique_visitors`, `last_clicked_at`."
+          },
+          "response": []
+        },
+        {
+          "name": "Update a link",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Renamed from Postman\",\n  \"original_url\": \"https://example.com/docs/new-destination\",\n  \"expires_at\": \"2031-01-31T12:00:00.000Z\",\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/urls/{{link_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "urls",
+                "{{link_id}}"
+              ]
+            },
+            "description": "Send any of `original_url`, `title`, `expires_at` (null removes the expiry) and `is_active` (boolean). An empty body returns 400. The short code never changes."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Analytics",
+      "item": [
+        {
+          "name": "Link analytics",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has breakdowns', () => {",
+                  "  const d = pm.response.json().data;",
+                  "  ['clicks_by_day', 'top_referrers', 'top_countries', 'devices', 'browsers', 'operating_systems'].forEach((k) => pm.expect(d).to.have.property(k));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/urls/{{link_id}}/analytics?range=7d",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "urls",
+                "{{link_id}}",
+                "analytics"
+              ],
+              "query": [
+                {
+                  "key": "range",
+                  "value": "7d",
+                  "description": "7d, 30d or all (default 7d)"
+                }
+              ]
+            },
+            "description": "Clicks per day (zero-filled), top referrers, top countries (ISO country codes, `Unknown` when not resolved), and device, browser and operating system breakdowns."
+          },
+          "response": []
+        },
+        {
+          "name": "Recent clicks",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has pagination', () => {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d).to.have.property('total_pages');",
+                  "  pm.expect(d.clicks).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/urls/{{link_id}}/clicks?page=1&limit=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "urls",
+                "{{link_id}}",
+                "clicks"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number, starting at 1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "Rows per page, 1-50 (default 10)"
+                }
+              ]
+            },
+            "description": "The 50 most recent clicks, newest first, with time, country, city, device vendor/model, browser, OS, referrer and language. Raw IP addresses are never stored."
+          },
+          "response": []
+        },
+        {
+          "name": "Dashboard stats",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has totals', () => {",
+                  "  const d = pm.response.json().data;",
+                  "  ['total_links', 'active_links', 'total_clicks', 'clicks_today', 'clicks_by_day'].forEach((k) => pm.expect(d).to.have.property(k));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/stats",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stats"
+              ]
+            },
+            "description": "Dashboard totals, the top link, and clicks per day for the last 30 days across all links."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Redirect",
+      "item": [
+        {
+          "name": "Open a short link",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Redirects (302), or 404/410 for unknown, expired or disabled links', () => pm.expect(pm.response.code).to.be.oneOf([302, 404, 410]));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/{{short_code}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "{{short_code}}"
+              ]
+            },
+            "description": "Returns 302 with a Location header. Unknown codes return an HTML 404 page; expired or disabled links return an HTML 410 page. Each successful redirect records one click (location is resolved from the IP, which is not stored). Redirect following is turned off so you can see the response."
+          },
+          "response": []
+        },
+        {
+          "name": "API health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "Returns a plain-text message when the server is running."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Cleanup",
+      "item": [
+        {
+          "name": "Disable a link",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/urls/{{link_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "urls",
+                "{{link_id}}"
+              ]
+            },
+            "description": "Visitors to a disabled link see a 410 \"This link is disabled\" page. Runs after the other requests so the redirect request above still works."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete a link",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/urls/{{link_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "urls",
+                "{{link_id}}"
+              ]
+            },
+            "description": "Deletes the link and all of its recorded clicks."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

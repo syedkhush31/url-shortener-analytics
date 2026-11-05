@@ -11,9 +11,9 @@ import {
   FiTrash2,
 } from "react-icons/fi";
 import StatusBadge from "../components/StatusBadge";
-import ClicksChart from "../components/ClicksChart";
-import DonutChart from "../components/DonutChart";
-import ReferrerList from "../components/ReferrerList";
+import { ClicksChart, DonutChart } from "../components/charts";
+import BarList from "../components/BarList";
+import RecentClicks from "../components/RecentClicks";
 import QrCard from "../components/QrCard";
 import SegmentedControl from "../components/SegmentedControl";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -33,6 +33,7 @@ import {
   formatDate,
   formatDateTime,
   formatNumber,
+  getCountryName,
   getHostname,
   pluralize,
   stripProtocol,
@@ -380,17 +381,32 @@ function LinkDetails() {
         )}
       </section>
 
-      {/* Referrers + QR */}
+      {/* Referrers, countries + QR */}
       <div className="detail-grid">
         {analyticsLoading ? (
-          <section className="card">
-            <Skeleton width={120} height={16} />
-            <Skeleton height={14} style={{ marginTop: 20 }} />
-            <Skeleton height={14} style={{ marginTop: 20 }} />
-            <Skeleton height={14} style={{ marginTop: 20 }} />
-          </section>
+          [0, 1].map((i) => (
+            <section className="card" key={i}>
+              <Skeleton width={120} height={16} />
+              <Skeleton height={14} style={{ marginTop: 20 }} />
+              <Skeleton height={14} style={{ marginTop: 20 }} />
+              <Skeleton height={14} style={{ marginTop: 20 }} />
+            </section>
+          ))
         ) : (
-          <ReferrerList items={analytics?.top_referrers || []} />
+          <>
+            <BarList
+              title="Top referrers"
+              items={analytics?.top_referrers || []}
+              emptyText="No clicks in this period"
+            />
+
+            <BarList
+              title="Top countries"
+              items={analytics?.top_countries || []}
+              emptyText="No clicks in this period"
+              formatName={getCountryName}
+            />
+          </>
         )}
 
         <section className="card qr-card">
@@ -429,6 +445,11 @@ function LinkDetails() {
             />
           </>
         )}
+      </div>
+
+      {/* Latest clicks (not affected by the date range) */}
+      <div className="recent-wrap">
+        <RecentClicks key={id} urlId={id} />
       </div>
 
       {editing && link && (

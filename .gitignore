@@ -77,3 +77,8 @@ temp/
 
 *.swp
 *.swo
+# ============================
+# Postman (local workspace metadata)
+# ============================
+
+.postman/

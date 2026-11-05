@@ -19,6 +19,7 @@ const {
 const MAX_CODE_RETRIES = 5;
 const RANGES = { "7d": 7, "30d": 30, all: null };
 const MAX_ALL_RANGE_DAYS = 365;
+const MAX_RECENT_CLICKS = 50;
 
 const isDuplicateEntry = (err) =>
   err && (err.code === "ER_DUP_ENTRY" || err.errno === 1062);
@@ -177,16 +178,22 @@ const shortenUrl = async (req, res) => {
 const logClick = async (urlId, click) => {
   await db.query(
     `INSERT INTO clicks
-      (url_id, clicked_at, referrer, user_agent, device_type, browser, os, ip_hash)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      (url_id, clicked_at, referrer, user_agent, device_type, device_vendor,
+       device_model, browser, os, country, city, language, ip_hash)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       urlId,
       new Date(),
       click.referrer,
       click.userAgent,
       click.deviceType,
+      click.deviceVendor,
+      click.deviceModel,
       click.browser,
       click.os,
+      click.country,
+      click.city,
+      click.language,
       click.ipHash,
     ],
   );
@@ -450,6 +457,7 @@ const getUrlAnalytics = async (req, res) => {
       [[totals]],
       [dailyRows],
       topReferrers,
+      topCountries,
       devices,
       browsers,
       operatingSystems,
@@ -467,6 +475,7 @@ const getUrlAnalytics = async (req, res) => {
         params,
       ),
       breakdown("COALESCE(referrer, 'Direct')", 10),
+      breakdown("COALESCE(country, 'Unknown')", 10),
       breakdown("device_type", 5),
       breakdown("browser", 8),
       breakdown("os", 8),
@@ -493,9 +502,82 @@ const getUrlAnalytics = async (req, res) => {
         },
         clicks_by_day: fillDays(dailyRows, dayRange(start)),
         top_referrers: topReferrers,
+        top_countries: topCountries,
         devices,
         browsers,
         operating_systems: operatingSystems,
+      },
+    });
+  } catch (err) {
+    return serverError(res, err);
+  }
+};
+
+// Most recent clicks for one URL, paginated. Only the latest 50 are exposed.
+const getUrlClicks = async (req, res) => {
+  const id = parseId(req.params.id);
+  if (!id) {
+    return res.status(400).json({ success: false, message: "Invalid URL id" });
+  }
+
+  const page = req.query.page === undefined ? 1 : Number(req.query.page);
+  const pageSize =
+    req.query.limit === undefined ? 10 : Number(req.query.limit);
+
+  if (!Number.isInteger(page) || page < 1) {
+    return res
+      .status(400)
+      .json({ success: false, message: "page must be a positive integer" });
+  }
+
+  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > MAX_RECENT_CLICKS) {
+    return res.status(400).json({
+      success: false,
+      message: `limit must be between 1 and ${MAX_RECENT_CLICKS}`,
+    });
+  }
+
+  try {
+    const link = await findLinkById(id);
+
+    if (!link) {
+      return res.status(404).json({ success: false, message: "URL not found" });
+    }
+
+    const [[counted]] = await db.query(
+      "SELECT COUNT(*) AS total FROM clicks WHERE url_id = ?",
+      [id],
+    );
+
+    const total = Math.min(Number(counted.total), MAX_RECENT_CLICKS);
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const offset = (page - 1) * pageSize;
+
+    // Never read past the 50 most recent clicks
+    const rowLimit = Math.max(0, Math.min(pageSize, total - offset));
+
+    let rows = [];
+    if (rowLimit > 0) {
+      [rows] = await db.query(
+        `SELECT id, clicked_at, country, city, device_type, device_vendor,
+                device_model, browser, os, referrer, language
+         FROM clicks
+         WHERE url_id = ?
+         ORDER BY clicked_at DESC, id DESC
+         LIMIT ? OFFSET ?`,
+        [id, rowLimit, offset],
+      );
+    }
+
+    res.json({
+      success: true,
+      message: "Clicks fetched successfully",
+      data: {
+        clicks: rows,
+        page,
+        page_size: pageSize,
+        total,
+        total_pages: totalPages,
       },
     });
   } catch (err) {
@@ -533,5 +615,6 @@ module.exports = {
   getUrlById,
   updateUrl,
   getUrlAnalytics,
+  getUrlClicks,
   deleteUrl,
 };
