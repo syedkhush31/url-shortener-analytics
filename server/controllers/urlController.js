@@ -1,20 +1,70 @@
 const db = require("../config/db");
 const { nanoid } = require("nanoid");
 
+const MAX_CODE_RETRIES = 5;
+const MAX_URL_LENGTH = 2048;
+const ALLOWED_PROTOCOLS = ["http:", "https:"];
+
+// Resolve the public base URL used to build short links.
+// Returns { baseUrl } or { error }.
+const getBaseUrl = () => {
+  const raw = (process.env.BASE_URL || "").trim();
+
+  if (!raw) {
+    if (process.env.NODE_ENV === "production") {
+      return { error: "BASE_URL is not configured on the server" };
+    }
+    // Safe local fallback for development
+    return { baseUrl: `http://localhost:${process.env.PORT || 5000}` };
+  }
+
+  try {
+    const parsed = new URL(raw);
+
+    if (!ALLOWED_PROTOCOLS.includes(parsed.protocol)) {
+      return { error: "BASE_URL must start with http:// or https://" };
+    }
+
+    return { baseUrl: raw.replace(/\/+$/, "") };
+  } catch {
+    return { error: "BASE_URL is not a valid URL" };
+  }
+};
+
+const isDuplicateEntry = (err) =>
+  err && (err.code === "ER_DUP_ENTRY" || err.errno === 1062);
+
 // Create Short URL
 const shortenUrl = (req, res) => {
-  const { original_url, custom_alias } = req.body;
+  const { original_url, custom_alias } = req.body || {};
 
   // Validate original URL
-  if (!original_url) {
+  if (original_url === undefined || original_url === null || original_url === "") {
     return res.status(400).json({
       success: false,
       message: "URL is required",
     });
   }
 
+  if (typeof original_url !== "string") {
+    return res.status(400).json({
+      success: false,
+      message: "URL must be a string",
+    });
+  }
+
+  const originalUrl = original_url.trim();
+
+  if (originalUrl.length > MAX_URL_LENGTH) {
+    return res.status(400).json({
+      success: false,
+      message: `URL must not exceed ${MAX_URL_LENGTH} characters.`,
+    });
+  }
+
+  let parsedUrl;
   try {
-    new URL(original_url);
+    parsedUrl = new URL(originalUrl);
   } catch {
     return res.status(400).json({
       success: false,
@@ -22,8 +72,24 @@ const shortenUrl = (req, res) => {
     });
   }
 
+  if (!ALLOWED_PROTOCOLS.includes(parsedUrl.protocol)) {
+    return res.status(400).json({
+      success: false,
+      message: "Only http:// and https:// URLs are allowed",
+    });
+  }
+
+  if (custom_alias !== undefined && custom_alias !== null) {
+    if (typeof custom_alias !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "Custom alias must be a string",
+      });
+    }
+  }
+
   // Clean custom alias
-  const alias = custom_alias?.trim();
+  const alias = custom_alias ? custom_alias.trim() : "";
 
   // Validate custom alias if provided
   if (alias) {
@@ -43,96 +109,77 @@ const shortenUrl = (req, res) => {
     }
   }
 
-  // If custom alias is provided, check whether it already exists
-  if (alias) {
-    const checkAliasSql =
-      "SELECT id FROM urls WHERE custom_alias = ? OR short_code = ?";
+  // Make sure short links can be built before touching the database
+  const { baseUrl, error: baseUrlError } = getBaseUrl();
 
-    db.query(checkAliasSql, [alias, alias], (checkErr, results) => {
-      if (checkErr) {
-        console.error(checkErr);
+  if (baseUrlError) {
+    console.error(`Configuration error: ${baseUrlError}`);
 
-        return res.status(500).json({
-          success: false,
-          message: "Database Error",
-        });
-      }
-
-      if (results.length > 0) {
-        return res.status(409).json({
-          success: false,
-          message: "This custom alias is already taken",
-        });
-      }
-
-      createUrl(alias);
+    return res.status(500).json({
+      success: false,
+      message: "Server configuration error",
     });
-
-    return;
   }
 
-  // No custom alias → generate a random short code
-  createUrl(null);
+  const customAlias = alias || null;
 
-  function createUrl(customAlias) {
+  // The UNIQUE constraints on short_code / custom_alias are the source of
+  // truth, so we insert directly and react to ER_DUP_ENTRY. This is safe
+  // under concurrent requests (no check-then-insert race).
+  const insertSql = `
+    INSERT INTO urls
+    (original_url, short_code, custom_alias)
+    VALUES (?, ?, ?)
+  `;
+
+  const attemptInsert = (attempt) => {
     const short_code = customAlias || nanoid(6);
 
-    const checkCodeSql =
-      "SELECT id FROM urls WHERE short_code = ? OR custom_alias = ?";
-
-    db.query(checkCodeSql, [short_code, short_code], (checkErr, results) => {
-      if (checkErr) {
-        console.error(checkErr);
-
-        return res.status(500).json({
-          success: false,
-          message: "Database Error",
-        });
-      }
-
-      // Extremely unlikely nanoid collision → generate another code
-      if (results.length > 0) {
-        if (customAlias) {
-          return res.status(409).json({
-            success: false,
-            message: "This custom alias is already taken",
-          });
-        }
-
-        return createUrl(null);
-      }
-
-      const insertSql = `
-          INSERT INTO urls
-          (original_url, short_code, custom_alias)
-          VALUES (?, ?, ?)
-        `;
-
-      db.query(
-        insertSql,
-        [original_url, short_code, customAlias],
-        (err, result) => {
-          if (err) {
-            console.error(err);
-
-            return res.status(500).json({
+    db.query(insertSql, [originalUrl, short_code, customAlias], (err, result) => {
+      if (err) {
+        if (isDuplicateEntry(err)) {
+          if (customAlias) {
+            return res.status(409).json({
               success: false,
-              message: "Database Error",
+              message: "This custom alias is already taken",
             });
           }
 
-          res.json({
-            success: true,
-            id: result.insertId,
-            original_url,
-            short_code,
-            custom_alias: customAlias,
-            short_url: `${process.env.BASE_URL}/${short_code}`,
+          // Random short-code collision: retry with a bounded count
+          if (attempt < MAX_CODE_RETRIES) {
+            return attemptInsert(attempt + 1);
+          }
+
+          console.error(
+            `Could not generate a unique short code after ${MAX_CODE_RETRIES} attempts`,
+          );
+
+          return res.status(503).json({
+            success: false,
+            message: "Could not generate a unique short code. Please try again.",
           });
-        },
-      );
+        }
+
+        console.error(err);
+
+        return res.status(500).json({
+          success: false,
+          message: "Database Error",
+        });
+      }
+
+      res.json({
+        success: true,
+        id: result.insertId,
+        original_url: originalUrl,
+        short_code,
+        custom_alias: customAlias,
+        short_url: `${baseUrl}/${short_code}`,
+      });
     });
-  }
+  };
+
+  attemptInsert(1);
 };
 
 // Redirect using Short Code or Custom Alias
