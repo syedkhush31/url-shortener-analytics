@@ -3,7 +3,7 @@ const { UAParser } = require("ua-parser-js");
 
 // One-way hash so the raw IP address is never stored
 const hashIp = (ip) => {
-  const salt = process.env.IP_HASH_SALT || "linkly-dev-salt";
+  const salt = process.env.IP_HASH_SALT || "tinyroute-dev-salt";
 
   return crypto
     .createHash("sha256")

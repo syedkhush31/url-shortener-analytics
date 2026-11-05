@@ -18,7 +18,7 @@ INSERT INTO `urls`
   (`id`, `original_url`, `short_code`, `custom_alias`, `title`, `expires_at`, `is_active`, `created_at`)
 VALUES
   (1,  'https://www.shopify.com/blog/summer-sale-ideas?utm_source=newsletter', 'summer-sale', 'summer-sale', 'Summer Sale Campaign', NULL, 1, NOW() - INTERVAL 34 DAY),
-  (2,  'https://www.producthunt.com/posts/linkly', 'Ph8xLq', NULL, 'Product Hunt Launch', NULL, 1, NOW() - INTERVAL 28 DAY),
+  (2,  'https://www.producthunt.com/posts/tinyroute', 'Ph8xLq', NULL, 'Product Hunt Launch', NULL, 1, NOW() - INTERVAL 28 DAY),
   (3,  'https://syedkhush.dev/portfolio', 'portfolio', 'portfolio', 'Portfolio', NULL, 1, NOW() - INTERVAL 44 DAY),
   (4,  'https://docs.google.com/presentation/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/edit', 'Qd3Rv9', NULL, 'Q3 Investor Deck', NULL, 1, NOW() - INTERVAL 21 DAY),
   (5,  'https://speakerdeck.com/syedkhush/building-fast-url-shorteners', 'react-talk', 'react-talk', 'Conference Talk Slides', NULL, 1, NOW() - INTERVAL 17 DAY),

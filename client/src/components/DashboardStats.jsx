@@ -1,58 +1,66 @@
-function DashboardStats({ urls }) {
-  const totalLinks = urls.length;
+import Skeleton from "./Skeleton";
+import { formatNumber, pluralize } from "../utils/format";
 
-  const totalClicks = urls.reduce(
-    (total, url) => total + Number(url.clicks || 0),
-    0,
+function StatCard({ label, value, hint, loading }) {
+  return (
+    <div className="stat-card">
+      <span className="stat-label">{label}</span>
+
+      {loading ? (
+        <>
+          <Skeleton width={80} height={28} style={{ marginTop: 10 }} />
+          <Skeleton width={110} height={12} style={{ marginTop: 10 }} />
+        </>
+      ) : (
+        <>
+          <div className="stat-value">{value}</div>
+          <div className="stat-hint">{hint}</div>
+        </>
+      )}
+    </div>
   );
+}
 
-  const topUrl = urls.reduce((top, url) => {
-    if (!top || Number(url.clicks) > Number(top.clicks)) {
-      return url;
-    }
-
-    return top;
-  }, null);
+function DashboardStats({ stats, loading }) {
+  const top = stats?.top_link;
 
   return (
     <div className="stats-grid">
-      <div className="stat-card">
-        <div className="stat-icon">↗</div>
+      <StatCard
+        label="Total links"
+        loading={loading}
+        value={formatNumber(stats?.total_links)}
+        hint={`${formatNumber(stats?.active_links)} active`}
+      />
 
-        <div className="stat-content">
-          <span className="stat-label">TOTAL LINKS</span>
-          <h3>{totalLinks}</h3>
-          <p>Short links created</p>
-        </div>
-      </div>
+      <StatCard
+        label="Total clicks"
+        loading={loading}
+        value={formatNumber(stats?.total_clicks)}
+        hint="All time"
+      />
 
-      <div className="stat-card">
-        <div className="stat-icon">◉</div>
+      <StatCard
+        label="Clicks today"
+        loading={loading}
+        value={formatNumber(stats?.clicks_today)}
+        hint="Since midnight"
+      />
 
-        <div className="stat-content">
-          <span className="stat-label">TOTAL CLICKS</span>
-          <h3>{totalClicks}</h3>
-          <p>Tracked visits</p>
-        </div>
-      </div>
-
-      <div className="stat-card">
-        <div className="stat-icon">★</div>
-
-        <div className="stat-content">
-          <span className="stat-label">TOP LINK</span>
-
-          <h3 className="top-link">{topUrl ? topUrl.short_code : "—"}</h3>
-
-          <p>
-            {topUrl
-              ? `${topUrl.clicks} ${
-                  Number(topUrl.clicks) === 1 ? "click" : "clicks"
-                }`
-              : "No clicks yet"}
-          </p>
-        </div>
-      </div>
+      <StatCard
+        label="Top link"
+        loading={loading}
+        value={
+          top ? (
+            <span className="stat-value-text" title={top.title || top.short_code}>
+              {top.title || top.short_code}
+            </span>
+          ) : (
+            "—"
+          )
+        }
+        hint={top ? pluralize(top.clicks, "click") : "No clicks yet"}
+      />
     </div>
   );
 }
