@@ -13,7 +13,7 @@
 
 This document describes the overall architecture and design of the URL Shortener with Analytics application.
 
-The application follows a simple three-tier architecture consisting of a frontend, backend, and database. The frontend communicates with the backend using REST APIs, while the backend interacts with the MySQL database to store and retrieve data.
+The application follows a simple three-tier architecture consisting of a frontend, backend, and database. The frontend communicates with the backend using REST APIs, while the backend interacts with the PostgreSQL database to store and retrieve data.
 
 The system is designed to be simple, modular, and easy to maintain.
 
@@ -39,7 +39,7 @@ The application consists of three layers.
            |
            ▼
 +----------------------+
-|    MySQL Database    |
+|    PostgreSQL Database    |
 +----------------------+
 ```
 
@@ -99,7 +99,7 @@ Responsibilities:
 
 Technology:
 
-- MySQL
+- PostgreSQL
 
 ---
 
@@ -243,7 +243,7 @@ Display Dashboard
 | HTTP Client     | Axios              |
 | Backend         | Node.js            |
 | Framework       | Express.js         |
-| Database        | MySQL              |
+| Database        | PostgreSQL              |
 | API Style       | REST API           |
 | Version Control | Git                |
 | API Testing     | Postman            |
@@ -343,7 +343,7 @@ The following design decisions were made while planning the project.
 | ------------------------ | ---------------------------------------------------- |
 | React.js                 | Build a responsive and interactive user interface.   |
 | Express.js               | Simple and lightweight backend framework.            |
-| MySQL                    | Efficient relational database for structured data.   |
+| PostgreSQL                    | Efficient relational database for structured data.   |
 | REST APIs                | Standard communication between frontend and backend. |
 | Separate Clicks Table    | Prevent duplicate data and improve scalability.      |
 | Modular Folder Structure | Easier maintenance and cleaner code.                 |

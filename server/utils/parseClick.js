@@ -1,5 +1,4 @@
 const crypto = require("crypto");
-const geoip = require("geoip-lite");
 const { UAParser } = require("ua-parser-js");
 
 // One-way hash so the raw IP address is never stored
@@ -22,10 +21,22 @@ const getReferrerHost = (referer) => {
   }
 };
 
-// Offline lookup (bundled geoip-lite database). Only the country code and
-// city are kept; the IP itself is never stored. Local and private addresses
-// are not in the database, so they come back as nulls ("Unknown" in the UI).
-const getLocation = (ip) => {
+// Only the country code and city are kept; the IP itself is never stored.
+const getLocation = (req) => {
+  // Vercel adds the visitor's location to every request
+  if (process.env.VERCEL) {
+    const city = req.get("x-vercel-ip-city");
+
+    return {
+      country: req.get("x-vercel-ip-country")?.slice(0, 2) || null,
+      city: city ? decodeURIComponent(city).slice(0, 100) : null,
+    };
+  }
+
+  // Elsewhere: offline lookup (bundled geoip-lite database). Local and private
+  // addresses are not in it, so they come back as nulls ("Unknown" in the UI).
+  const geoip = require("geoip-lite");
+  const { ip } = req;
   const clean = String(ip || "").replace(/^::ffff:/, "");
   const result = clean ? geoip.lookup(clean) : null;
 
@@ -55,7 +66,7 @@ const parseClick = (req) => {
     ? result.device.type
     : "desktop";
 
-  const { country, city } = getLocation(req.ip);
+  const { country, city } = getLocation(req);
 
   return {
     referrer: getReferrerHost(req.get("referer")),

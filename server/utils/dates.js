@@ -1,6 +1,9 @@
 const pad = (n) => String(n).padStart(2, "0");
 
-// Local calendar day as YYYY-MM-DD (matches DATE_FORMAT in SQL queries)
+// SQL queries group clicks by calendar day in this same time zone
+const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+// Local calendar day as YYYY-MM-DD (matches to_char in SQL queries)
 const dayKey = (date) =>
   `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
@@ -40,4 +43,4 @@ const fillDays = (rows, keys) => {
   return keys.map((date) => ({ date, clicks: counts.get(date) || 0 }));
 };
 
-module.exports = { dayKey, startOfToday, startOfWindow, dayRange, fillDays };
+module.exports = { TIME_ZONE, dayKey, startOfToday, startOfWindow, dayRange, fillDays };

@@ -13,7 +13,7 @@
 
 The URL Shortener with Analytics is a full-stack web application that allows users to convert long URLs into short, easy-to-share links. The application also provides basic analytics by tracking the number of clicks, browser information, device type, referrer, and click timestamp for each shortened URL.
 
-The project is designed to demonstrate the development of a production-style web application using React, Node.js, Express.js, and MySQL while following clean coding practices and a modular architecture.
+The project is designed to demonstrate the development of a production-style web application using React, Node.js, Express.js, and PostgreSQL while following clean coding practices and a modular architecture.
 
 ---
 
@@ -33,7 +33,7 @@ The main objectives of this project are:
 - Generate unique short URLs.
 - Redirect users to the original URL.
 - Track click analytics.
-- Store data efficiently using MySQL.
+- Store data efficiently using PostgreSQL.
 - Build a clean and maintainable full-stack application.
 - Learn modern web development concepts and best practices.
 
@@ -55,7 +55,7 @@ The application will include the following features:
 - Track click timestamp
 - Responsive user interface
 - RESTful APIs
-- MySQL database integration
+- PostgreSQL database integration
 - Input validation
 - Error handling
 - Rate limiting
@@ -226,7 +226,7 @@ The project assumes:
 
 - Users have internet access.
 - Submitted URLs are publicly accessible.
-- MySQL Server is running.
+- PostgreSQL Server is running.
 - Modern web browsers are used.
 - The frontend communicates with the backend using REST APIs.
 
@@ -239,7 +239,7 @@ The project will be developed using:
 - React.js
 - Node.js
 - Express.js
-- MySQL
+- PostgreSQL
 - RESTful API Architecture
 - Git for Version Control
 

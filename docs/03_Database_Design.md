@@ -13,7 +13,7 @@
 
 This document describes the database design for Tinyroute.
 
-The application uses MySQL 8. The database stores shortened links and one record for every redirect, which powers the analytics pages.
+The application uses PostgreSQL. The database stores shortened links and one record for every redirect, which powers the analytics pages.
 
 The structure is small and normalized, and is created by `database/schema.sql`.
 
@@ -30,7 +30,7 @@ url_shortener_db
 **Database Management System**
 
 ```
-MySQL 8.x
+PostgreSQL
 ```
 
 **Character Set**

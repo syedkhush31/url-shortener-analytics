@@ -11,6 +11,7 @@ const {
 const { parseClick } = require("../utils/parseClick");
 const { notFoundPage, unavailablePage } = require("../utils/pages");
 const {
+  TIME_ZONE,
   startOfWindow,
   dayRange,
   fillDays,
@@ -22,7 +23,7 @@ const MAX_ALL_RANGE_DAYS = 365;
 const MAX_RECENT_CLICKS = 50;
 
 const isDuplicateEntry = (err) =>
-  err && (err.code === "ER_DUP_ENTRY" || err.errno === 1062);
+  err && err.code === "ER_DUP_ENTRY";
 
 const serverError = (res, err) => {
   console.error(err);
@@ -45,7 +46,7 @@ const configError = (res, error) => {
 // Parse and validate a numeric :id route parameter
 const parseId = (value) => {
   const id = Number(value);
-  return Number.isInteger(id) && id > 0 ? id : null;
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
 };
 
 const getStatus = (row) => {
@@ -173,8 +174,7 @@ const shortenUrl = async (req, res) => {
   }
 };
 
-// Record one click and bump the running total. Runs after the redirect has
-// been sent, so failures here never affect the visitor.
+// Record one click and bump the running total.
 const logClick = async (urlId, click) => {
   await db.query(
     `INSERT INTO clicks
@@ -225,14 +225,15 @@ const redirectUrl = async (req, res) => {
       return res.status(410).type("html").send(unavailablePage(status));
     }
 
-    res.redirect(url.original_url);
+    // Save the click first: serverless hosts such as Vercel can stop the
+    // process once the response is sent. A failure never blocks the visitor.
+    try {
+      await logClick(url.id, parseClick(req));
+    } catch (err) {
+      console.error("Failed to log click:", err.message);
+    }
 
-    // Fire and forget: the visitor is already on their way
-    setImmediate(() => {
-      logClick(url.id, parseClick(req)).catch((err) =>
-        console.error("Failed to log click:", err.message),
-      );
-    });
+    res.redirect(url.original_url);
   } catch (err) {
     console.error(err);
 
@@ -255,7 +256,7 @@ const getAllUrls = async (req, res) => {
     const [[links], [daily]] = await Promise.all([
       db.query(`SELECT ${LINK_COLUMNS} FROM urls ORDER BY id DESC`),
       db.query(
-        `SELECT url_id, DATE_FORMAT(clicked_at, '%Y-%m-%d') AS date, COUNT(*) AS clicks
+        `SELECT url_id, to_char(clicked_at AT TIME ZONE '${TIME_ZONE}', 'YYYY-MM-DD') AS date, COUNT(*) AS clicks
          FROM clicks
          WHERE clicked_at >= ?
          GROUP BY url_id, date`,
@@ -303,8 +304,8 @@ const getUrlById = async (req, res) => {
 
     const [[totals]] = await db.query(
       `SELECT
-         COALESCE(SUM(clicked_at >= ?), 0) AS clicks_7d,
-         COALESCE(SUM(clicked_at >= ?), 0) AS clicks_30d,
+         COUNT(*) FILTER (WHERE clicked_at >= ?) AS clicks_7d,
+         COUNT(*) FILTER (WHERE clicked_at >= ?) AS clicks_30d,
          COUNT(DISTINCT ip_hash) AS unique_visitors,
          MAX(clicked_at) AS last_clicked_at
        FROM clicks
@@ -469,7 +470,7 @@ const getUrlAnalytics = async (req, res) => {
         params,
       ),
       db.query(
-        `SELECT DATE_FORMAT(clicked_at, '%Y-%m-%d') AS date, COUNT(*) AS clicks
+        `SELECT to_char(clicked_at AT TIME ZONE '${TIME_ZONE}', 'YYYY-MM-DD') AS date, COUNT(*) AS clicks
          FROM clicks WHERE url_id = ? ${sinceClause}
          GROUP BY date`,
         params,

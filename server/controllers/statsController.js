@@ -1,5 +1,5 @@
 const db = require("../config/db");
-const { startOfToday, startOfWindow, dayRange, fillDays } = require("../utils/dates");
+const { TIME_ZONE, startOfToday, startOfWindow, dayRange, fillDays } = require("../utils/dates");
 
 // Dashboard totals plus clicks per day across all links
 const getStats = async (req, res) => {
@@ -10,7 +10,7 @@ const getStats = async (req, res) => {
       db.query(
         `SELECT
            COUNT(*) AS total_links,
-           COALESCE(SUM(is_active = 1 AND (expires_at IS NULL OR expires_at > ?)), 0) AS active_links,
+           COUNT(*) FILTER (WHERE is_active = 1 AND (expires_at IS NULL OR expires_at > ?)) AS active_links,
            COALESCE(SUM(clicks), 0) AS total_clicks
          FROM urls`,
         [new Date()],
@@ -26,7 +26,7 @@ const getStats = async (req, res) => {
         startOfToday(),
       ]),
       db.query(
-        `SELECT DATE_FORMAT(clicked_at, '%Y-%m-%d') AS date, COUNT(*) AS clicks
+        `SELECT to_char(clicked_at AT TIME ZONE '${TIME_ZONE}', 'YYYY-MM-DD') AS date, COUNT(*) AS clicks
          FROM clicks
          WHERE clicked_at >= ?
          GROUP BY date`,

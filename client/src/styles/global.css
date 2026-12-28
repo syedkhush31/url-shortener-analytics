@@ -1323,6 +1323,10 @@ select:focus {
     flex-direction: column;
   }
 
+  .shorten-input {
+    flex: none;
+  }
+
   .shorten-row .btn {
     width: 100%;
   }

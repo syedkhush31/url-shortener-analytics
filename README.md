@@ -2,7 +2,9 @@
 
 A full-stack URL shortener with click analytics. Create short links, track who clicks them, and manage everything from a dashboard.
 
-Built with **React (Vite)**, **Node.js / Express** and **MySQL**.
+Built with **React (Vite)**, **Node.js / Express** and **PostgreSQL**.
+
+**Live demo:** https://url-shortener-analytics-nine.vercel.app. Hosted on Vercel with a Neon PostgreSQL database (`vercel.json` and `api/index.js`).
 
 ![Dashboard](screenshots/frontend/dashboard.png)
 
@@ -69,8 +71,8 @@ Built with **React (Vite)**, **Node.js / Express** and **MySQL**.
 | Layer    | Technology                                                                          |
 | -------- | ----------------------------------------------------------------------------------- |
 | Frontend | React 19, Vite, React Router, Axios, recharts, qrcode.react, react-hot-toast, react-icons |
-| Backend  | Node.js, Express 5, mysql2 (promise pool), nanoid, express-rate-limit, ua-parser-js, geoip-lite |
-| Database | MySQL 8                                                                             |
+| Backend  | Node.js, Express 5, pg, nanoid, express-rate-limit, ua-parser-js, geoip-lite |
+| Database | PostgreSQL                                                                          |
 | Tools    | Git, Postman, Visual Studio Code                                                    |
 
 ---
@@ -88,12 +90,12 @@ Built with **React (Vite)**, **Node.js / Express** and **MySQL**.
 │       ├── styles/         global.css
 │       └── utils/          Formatting and clipboard helpers
 ├── server/                 Express API
-│   ├── config/             MySQL connection pool
+│   ├── config/             PostgreSQL connection pool
 │   ├── controllers/        urlController, statsController
 │   ├── middleware/         Rate limiter
 │   ├── routes/             API routes
 │   └── utils/              URL validation, click parsing, HTML pages, dates
-├── database/               schema.sql, migrations, seed.sql
+├── database/               schema.sql, seed.sql
 ├── docs/                   Design documents
 ├── postman/                Postman collection and environment
 └── screenshots/
@@ -106,42 +108,19 @@ Built with **React (Vite)**, **Node.js / Express** and **MySQL**.
 ### Requirements
 
 - Node.js 18 or newer
-- MySQL 8
+- PostgreSQL 14 or newer
 
 ### 1. Database
 
-**New database**
-
 ```bash
-mysql -u root -p < database/schema.sql
+createdb -U postgres url_shortener_db
+psql -U postgres -d url_shortener_db -f database/schema.sql
 ```
-
-On Windows PowerShell, the `<` operator is not supported. Use this instead:
-
-```powershell
-mysql -u root -p -e "source database/schema.sql"
-```
-
-**Existing database** (created before analytics were added): apply the migrations in order, once each. Running one twice is safe.
-
-```bash
-mysql -u root -p url_shortener_db < database/migration_001_analytics.sql
-mysql -u root -p url_shortener_db < database/migration_002_click_details.sql
-```
-
-PowerShell:
-
-```powershell
-mysql -u root -p url_shortener_db -e "source database/migration_001_analytics.sql"
-mysql -u root -p url_shortener_db -e "source database/migration_002_click_details.sql"
-```
-
-Clicks recorded before a migration keep empty values for the columns it added (shown as "Unknown").
 
 **Sample data (optional)**: about 10 links and 420 clicks over the last 30 days.
 
 ```bash
-mysql -u root -p url_shortener_db < database/seed.sql
+psql -U postgres -d url_shortener_db -f database/seed.sql
 ```
 
 `seed.sql` deletes all existing links and clicks first. Use it on a development database only.
@@ -179,9 +158,9 @@ Production build: `npm run build` (output in `client/dist`).
 | Variable                | Required | Default     | Description                                                                 |
 | ----------------------- | -------- | ----------- | --------------------------------------------------------------------------- |
 | `PORT`                  | No       | `5000`      | Port the API listens on                                                     |
-| `DB_HOST`               | Yes      |             | MySQL host                                                                  |
-| `DB_USER`               | Yes      |             | MySQL user                                                                  |
-| `DB_PASSWORD`           | Yes      |             | MySQL password                                                              |
+| `DB_HOST`               | Yes      |             | PostgreSQL host                                                                  |
+| `DB_USER`               | Yes      |             | PostgreSQL user                                                                  |
+| `DB_PASSWORD`           | Yes      |             | PostgreSQL password                                                              |
 | `DB_NAME`               | Yes      |             | Database name (`url_shortener_db`)                                          |
 | `BASE_URL`              | In production | `http://localhost:<PORT>` | Public URL used to build short links. No trailing slash. Links pointing at this host are rejected |
 | `IP_HASH_SALT`          | Recommended | development salt | Secret salt for hashing visitor IPs. Set a long random value in production |
