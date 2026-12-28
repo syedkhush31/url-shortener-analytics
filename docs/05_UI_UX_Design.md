@@ -278,12 +278,12 @@ The navigation bar remains visible on all pages.
 
 | Element    | Color   |
 | ---------- | ------- |
-| Primary    | #2563EB |
-| Success    | #22C55E |
-| Background | #F8FAFC |
-| Text       | #1F2937 |
-| Border     | #E5E7EB |
-| Error      | #EF4444 |
+| Primary    | #C9430A |
+| Success    | #15803D |
+| Background | #F0F0EF |
+| Text       | #232120 |
+| Border     | #E5E2DF |
+| Error      | #B91C1C |
 
 ---
 
@@ -291,7 +291,7 @@ The navigation bar remains visible on all pages.
 
 | Element     | Font    |
 | ----------- | ------- |
-| Font Family | Inter   |
+| Font Family | Schibsted Grotesk |
 | Heading     | Bold    |
 | Body        | Regular |
 

@@ -23,18 +23,34 @@ const FEATURES = [
 
 function Landing() {
   useEffect(() => {
-    document.title = `${BRAND} · Shorten a link`;
+    document.title = `${BRAND}: shorten a link`;
   }, []);
 
   return (
     <main className="landing">
       <section className="landing-hero">
-        <h1>Shorten a link</h1>
+        <h1>
+          Long link in,
+          <br />
+          short link out.
+        </h1>
         <p>
-          Paste a long URL to get a short link you can share, track and manage.
+          Paste any address and get one you can share. You can see every click,
+          change where it goes, or switch it off.
         </p>
 
         <ShortenForm />
+
+        <div className="route" aria-hidden="true">
+          <svg viewBox="0 0 800 150" preserveAspectRatio="none">
+            <path
+              className="route-line"
+              vectorEffect="non-scaling-stroke"
+              d="M-20 40 H150 C230 40 230 125 310 125 S380 25 460 25 S530 110 600 110 S690 75 820 75"
+            />
+          </svg>
+          <span className="route-stop">/summer-sale</span>
+        </div>
       </section>
 
       <section className="features">

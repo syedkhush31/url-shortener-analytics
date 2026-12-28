@@ -1,7 +1,8 @@
 import {
+  Bar,
+  BarChart,
   CartesianGrid,
-  Line,
-  LineChart,
+  Cell,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -21,11 +22,14 @@ function ChartTooltip({ active, payload, label }) {
   );
 }
 
+// One rounded bar per day; the busiest day is picked out in the full accent.
 function ClicksChart({ data, height = 240 }) {
+  const peak = Math.max(...data.map((day) => day.clicks), 1);
+
   return (
     <div style={{ width: "100%", height }}>
       <ResponsiveContainer>
-        <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
+        <BarChart barCategoryGap="22%" data={data} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
           <CartesianGrid stroke={CHART.grid} vertical={false} />
 
           <XAxis
@@ -33,7 +37,7 @@ function ClicksChart({ data, height = 240 }) {
             tickFormatter={formatDay}
             tick={{ fill: CHART.axis, fontSize: 12 }}
             tickLine={false}
-            axisLine={{ stroke: CHART.grid }}
+            axisLine={false}
             minTickGap={32}
           />
 
@@ -47,19 +51,15 @@ function ClicksChart({ data, height = 240 }) {
 
           <Tooltip
             content={<ChartTooltip />}
-            cursor={{ stroke: CHART.grid }}
+            cursor={{ fill: CHART.grid, fillOpacity: 0.5 }}
           />
 
-          <Line
-            type="monotone"
-            dataKey="clicks"
-            stroke={CHART.accent}
-            strokeWidth={2}
-            dot={false}
-            activeDot={{ r: 4, strokeWidth: 0, fill: CHART.accent }}
-            isAnimationActive={false}
-          />
-        </LineChart>
+          <Bar dataKey="clicks" radius={8} maxBarSize={26} minPointSize={3} isAnimationActive={false}>
+            {data.map((day) => (
+              <Cell key={day.date} fill={day.clicks === peak ? CHART.accent : CHART.bar} />
+            ))}
+          </Bar>
+        </BarChart>
       </ResponsiveContainer>
     </div>
   );

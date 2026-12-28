@@ -19,14 +19,14 @@ INSERT INTO urls
   (id, original_url, short_code, custom_alias, title, expires_at, is_active, created_at)
 VALUES
   (1,  'https://www.shopify.com/blog/summer-sale-ideas?utm_source=newsletter', 'summer-sale', 'summer-sale', 'Summer Sale Campaign', NULL, 1, NOW() - INTERVAL '34 days'),
-  (2,  'https://www.producthunt.com/posts/tinyroute', 'Ph8xLq', NULL, 'Product Hunt Launch', NULL, 1, NOW() - INTERVAL '28 days'),
-  (3,  'https://syedkhush.dev/portfolio', 'portfolio', 'portfolio', 'Portfolio', NULL, 1, NOW() - INTERVAL '44 days'),
-  (4,  'https://docs.google.com/presentation/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/edit', 'Qd3Rv9', NULL, 'Q3 Investor Deck', NULL, 1, NOW() - INTERVAL '21 days'),
-  (5,  'https://speakerdeck.com/syedkhush/building-fast-url-shorteners', 'react-talk', 'react-talk', 'Conference Talk Slides', NULL, 1, NOW() - INTERVAL '17 days'),
-  (6,  'https://newsletter.example.com/issues/42', 'Nw42aB', NULL, 'Weekly Newsletter #42', NULL, 1, NOW() - INTERVAL '12 days'),
+  (2,  'https://github.com/syedkhush31/url-shortener-analytics', 'Ph8xLq', NULL, 'Tinyroute on GitHub', NULL, 1, NOW() - INTERVAL '28 days'),
+  (3,  'https://github.com/syedkhush31', 'portfolio', 'portfolio', 'Portfolio', NULL, 1, NOW() - INTERVAL '44 days'),
+  (4,  'https://www.postgresql.org/docs/current/tutorial.html', 'Qd3Rv9', NULL, 'PostgreSQL Tutorial', NULL, 1, NOW() - INTERVAL '21 days'),
+  (5,  'https://react.dev/learn', 'learn-react', 'learn-react', 'React Course Material', NULL, 1, NOW() - INTERVAL '17 days'),
+  (6,  'https://javascriptweekly.com/issues', 'Nw42aB', NULL, 'Weekly Newsletter #42', NULL, 1, NOW() - INTERVAL '12 days'),
   (7,  'https://www.youtube.com/watch?v=jNQXAC9IJVE', 'Yt7mZc', NULL, 'YouTube Tutorial', NULL, 1, NOW() - INTERVAL '9 days'),
   (8,  'https://www.amazon.com/deals', 'bf-deals', 'bf-deals', 'Black Friday Promo', NOW() - INTERVAL '5 days', 1, NOW() - INTERVAL '26 days'),
-  (9,  'https://forms.gle/Xk29dLmPqRs7TnVa8', 'Bt9sLk', NULL, 'Old Beta Signup', NULL, 0, NOW() - INTERVAL '40 days'),
+  (9,  'https://vercel.com/docs', 'Bt9sLk', NULL, 'Hosting Guide (old)', NULL, 0, NOW() - INTERVAL '40 days'),
   (10, 'https://developer.mozilla.org/en-US/docs/Web/JavaScript', 'Mdn1jS', NULL, 'JavaScript Docs', NOW() + INTERVAL '60 days', 1, NOW() - INTERVAL '6 days');
 
 -- Generate click rows

@@ -50,7 +50,7 @@ function Dashboard() {
   }, []);
 
   useEffect(() => {
-    document.title = `Dashboard · ${BRAND}`;
+    document.title = `Dashboard | ${BRAND}`;
 
     const initialLoad = async () => {
       await load();

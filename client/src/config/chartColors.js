@@ -1,8 +1,9 @@
 // Recharts needs literal colors; keep these in sync with the CSS tokens
 export const CHART = {
-  accent: "#2563eb",
-  series: ["#2563eb", "#52525b", "#a1a1aa", "#d4d4d8"],
-  grid: "#e4e4e7",
-  axis: "#a1a1aa",
-  sparkline: "#a1a1aa",
+  accent: "#ff7a2f",
+  bar: "#ffd3b8",
+  series: ["#ff7a2f", "#5d4a40", "#ffc09a", "#b8aea7"],
+  grid: "#e5e2df",
+  axis: "#66615d",
+  sparkline: "#c9430a",
 };

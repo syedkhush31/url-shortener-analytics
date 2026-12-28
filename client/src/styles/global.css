@@ -1,27 +1,29 @@
 /* =========================================================
    TINYROUTE — APPLICATION UI
-   One accent color, neutral grays, 1px borders, small radii.
+   Neutral grey page, white cards, and one route orange that marks
+   the way from a link to its clicks.
    ========================================================= */
 
 :root {
   /* Surfaces */
-  --bg: #fafafa;
+  --bg: #f0f0ef;
   --surface: #ffffff;
-  --surface-muted: #f4f4f5;
+  --surface-muted: #f6f5f3;
 
   /* Text */
-  --text: #0a0a0a;
-  --text-muted: #52525b;
-  --text-subtle: #a1a1aa;
+  --text: #232120;
+  --text-muted: #66615d;
+  --text-subtle: #8a847f;
 
   /* Borders */
-  --border: #e4e4e7;
-  --border-strong: #d4d4d8;
+  --border: #e5e2df;
+  --border-strong: #cfcac5;
 
   /* Accent */
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --accent-soft: #eff6ff;
+  --accent: #c9430a;
+  --accent-hover: #a83706;
+  --accent-soft: #ffe9dc;
+  --accent-bright: #ff7a2f;
 
   /* Status */
   --ok: #15803d;
@@ -33,12 +35,12 @@
   --danger: #b91c1c;
   --danger-hover: #991b1b;
 
-  --radius: 6px;
-  --radius-lg: 8px;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --radius: 12px;
+  --radius-lg: 22px;
+  --shadow: 0 1px 2px rgba(60, 40, 28, 0.04), 0 14px 30px -18px rgba(90, 52, 28, 0.28);
 
   --font:
-    Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+    "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
     sans-serif;
 }
 
@@ -54,7 +56,7 @@
 
 body {
   font-family: var(--font);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
   color: var(--text);
   background: var(--bg);
@@ -79,14 +81,16 @@ a {
 }
 
 h1 {
-  font-size: 24px;
+  font-size: 32px;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
 }
 
 h2 {
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 600;
+  letter-spacing: -0.015em;
 }
 
 :focus-visible {
@@ -116,12 +120,12 @@ h2 {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 36px;
-  padding: 0 14px;
+  height: 40px;
+  padding: 0 18px;
   border: 1px solid transparent;
-  border-radius: var(--radius);
+  border-radius: 999px;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
   transition: background-color 0.12s, border-color 0.12s;
 }
@@ -132,15 +136,15 @@ h2 {
 }
 
 .btn-sm {
-  height: 32px;
-  padding: 0 12px;
+  height: 36px;
+  padding: 0 15px;
   font-size: 13px;
 }
 
 .btn-lg {
-  height: 48px;
-  padding: 0 22px;
-  font-size: 15px;
+  height: 56px;
+  padding: 0 28px;
+  font-size: 16px;
 }
 
 .btn-primary {
@@ -175,10 +179,10 @@ h2 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border: none;
-  border-radius: var(--radius);
+  border-radius: 50%;
   background: transparent;
   color: var(--text-muted);
   transition: background-color 0.12s, color 0.12s;
@@ -197,8 +201,8 @@ input[type="text"],
 input[type="url"],
 input[type="datetime-local"],
 select {
-  height: 36px;
-  padding: 0 12px;
+  height: 42px;
+  padding: 0 14px;
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
@@ -224,14 +228,14 @@ select:focus {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  border-bottom: 0;
 }
 
 .navbar-inner {
-  max-width: 1080px;
+  max-width: 1160px;
   margin: 0 auto;
-  height: 56px;
+  height: 76px;
   padding: 0 24px;
   display: flex;
   align-items: center;
@@ -242,19 +246,19 @@ select:focus {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }
 
 .brand-mark {
-  width: 24px;
-  height: 24px;
+  width: 34px;
+  height: 34px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius);
-  background: var(--text);
+  border-radius: 11px;
+  background: var(--accent);
   color: #fff;
   font-size: 13px;
   font-weight: 700;
@@ -289,9 +293,9 @@ select:focus {
 }
 
 .page {
-  max-width: 1080px;
+  max-width: 1160px;
   margin: 0 auto;
-  padding: 32px 24px 64px;
+  padding: 20px 24px 72px;
 }
 
 .page-header {
@@ -306,7 +310,8 @@ select:focus {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 20px;
+  padding: 24px;
+  box-shadow: var(--shadow);
 }
 
 .card-header {
@@ -321,11 +326,11 @@ select:focus {
 }
 
 .links-section {
-  margin-top: 32px;
+  margin-top: 40px;
 }
 
 .chart-card {
-  margin-top: 16px;
+  margin-top: 18px;
 }
 
 /* =========================================================
@@ -335,7 +340,7 @@ select:focus {
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
+  gap: 18px;
 }
 
 .stat-card {
@@ -345,30 +350,33 @@ select:focus {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 16px 20px;
+  padding: 22px 24px;
+  box-shadow: var(--shadow);
 }
 
 .stat-label {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-muted);
 }
 
 .stat-value {
   margin-top: 6px;
-  font-size: 28px;
+  font-size: 38px;
   font-weight: 600;
   line-height: 1.2;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.035em;
   min-width: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .stat-value-text {
   display: block;
-  font-size: 20px;
-  line-height: 36px;
+  font-size: 22px;
+  line-height: 46px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  letter-spacing: -0.02em;
 }
 
 .stat-hint {
@@ -383,8 +391,8 @@ select:focus {
 
 .toolbar {
   display: flex;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 10px;
+  margin-bottom: 14px;
 }
 
 .search-box {
@@ -395,29 +403,30 @@ select:focus {
 
 .search-box input {
   width: 100%;
-  padding-left: 34px;
+  padding-left: 40px;
   padding-right: 32px;
+  border-radius: 999px;
 }
 
 .search-icon {
   position: absolute;
-  left: 11px;
-  top: 10px;
+  left: 15px;
+  top: 13px;
   color: var(--text-subtle);
   pointer-events: none;
 }
 
 .search-clear {
   position: absolute;
-  right: 6px;
-  top: 6px;
+  right: 9px;
+  top: 9px;
   width: 24px;
   height: 24px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: none;
-  border-radius: var(--radius);
+  border-radius: 50%;
   background: transparent;
   color: var(--text-muted);
 }
@@ -435,6 +444,7 @@ select:focus {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   overflow: hidden;
+  box-shadow: var(--shadow);
 }
 
 .links-table {
@@ -443,18 +453,18 @@ select:focus {
 }
 
 .links-table th {
-  padding: 10px 16px;
+  padding: 14px 22px;
   text-align: left;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--text-muted);
-  background: var(--surface-muted);
+  background: transparent;
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
 
 .links-table td {
-  padding: 14px 16px;
+  padding: 16px 22px;
   vertical-align: middle;
   border-bottom: 1px solid var(--border);
 }
@@ -464,7 +474,7 @@ select:focus {
 }
 
 .links-table tbody tr:hover {
-  background: #fcfcfc;
+  background: var(--surface-muted);
 }
 
 .links-table .num {
@@ -479,10 +489,11 @@ select:focus {
 
 .link-title {
   display: block;
-  font-weight: 500;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 16px;
 }
 
 .link-title:hover {
@@ -494,7 +505,7 @@ select:focus {
   align-items: center;
   gap: 6px;
   margin-top: 2px;
-  font-size: 13px;
+  font-size: 14px;
   min-width: 0;
 }
 
@@ -562,9 +573,9 @@ select:focus {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 8px;
+  padding: 3px 10px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
 }
@@ -659,6 +670,7 @@ select:focus {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   color: var(--danger);
+  box-shadow: var(--shadow);
 }
 
 .error-card > div {
@@ -686,21 +698,21 @@ select:focus {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(10, 10, 10, 0.4);
+  background: rgba(35, 28, 24, 0.45);
 }
 
 .modal {
   width: 100%;
   max-width: 420px;
-  padding: 24px;
+  padding: 28px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow);
+  box-shadow: 0 30px 70px -20px rgba(40, 25, 15, 0.45);
 }
 
 .modal h2 {
-  font-size: 16px;
+  font-size: 20px;
 }
 
 .modal p {
@@ -764,29 +776,90 @@ select:focus {
    ========================================================= */
 
 .landing {
-  max-width: 720px;
+  max-width: 1160px;
   margin: 0 auto;
-  padding: 72px 24px 80px;
+  padding: 12px 24px 80px;
 }
 
 .landing-hero {
-  text-align: center;
+  position: relative;
+  padding: 64px 64px 0;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 32px;
+  box-shadow: var(--shadow);
 }
 
 .landing-hero h1 {
-  font-size: 40px;
-  letter-spacing: -0.03em;
+  font-size: 76px;
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.05em;
 }
 
 .landing-hero > p {
-  margin: 12px auto 32px;
-  max-width: 460px;
-  font-size: 16px;
+  margin: 22px 0 32px;
+  max-width: 46ch;
+  font-size: 18px;
   color: var(--text-muted);
+}
+
+/* The route: a long address wanders in from the left and arrives as a short one. */
+.route {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  margin: 28px -64px 0;
+  padding: 0 64px 44px 0;
+}
+
+.route svg {
+  display: block;
+  width: 100%;
+  height: 150px;
+  animation: route-draw 1.4s cubic-bezier(0.6, 0, 0.2, 1);
+}
+
+.route-line {
+  fill: none;
+  stroke: var(--accent-bright);
+  stroke-width: 14;
+  stroke-linecap: round;
+}
+
+@keyframes route-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.route-stop {
+  padding: 16px 26px;
+  margin-left: -10px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #fff;
+  background: var(--accent);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route svg,
+  .skeleton {
+    animation: none;
+  }
 }
 
 .shorten-form {
   text-align: left;
+  max-width: 760px;
 }
 
 .shorten-row {
@@ -797,8 +870,10 @@ select:focus {
 .shorten-input {
   flex: 1;
   min-width: 0;
-  height: 48px !important;
-  font-size: 16px !important;
+  height: 56px !important;
+  padding: 0 22px !important;
+  font-size: 17px !important;
+  border-radius: 999px !important;
 }
 
 .options-toggle {
@@ -809,7 +884,7 @@ select:focus {
   padding: 4px 0;
   border: none;
   background: none;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--text-muted);
 }
@@ -832,7 +907,7 @@ select:focus {
   gap: 16px;
   margin-top: 12px;
   padding: 20px;
-  background: var(--surface);
+  background: var(--surface-muted);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
 }
@@ -848,6 +923,9 @@ select:focus {
   gap: 24px;
   margin-top: 24px;
   text-align: left;
+  background: var(--accent-soft);
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .result-main {
@@ -858,7 +936,7 @@ select:focus {
 .result-url {
   display: block;
   margin-top: 4px;
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 600;
   color: var(--accent);
   overflow: hidden;
@@ -888,25 +966,27 @@ select:focus {
 .features {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 32px;
-  margin-top: 80px;
+  gap: 40px;
+  margin-top: 56px;
   padding-top: 40px;
-  border-top: 1px solid var(--border);
+  border-top: 0;
+  padding: 0 64px;
 }
 
 .feature svg {
-  color: var(--text-muted);
+  color: var(--accent);
 }
 
 .feature h3 {
   margin-top: 10px;
-  font-size: 14px;
+  font-size: 18px;
   font-weight: 600;
+  letter-spacing: -0.015em;
 }
 
 .feature p {
   margin-top: 4px;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--text-muted);
 }
 
@@ -1062,17 +1142,17 @@ select:focus {
 
 .segmented {
   display: inline-flex;
-  padding: 2px;
+  padding: 3px;
   background: var(--surface-muted);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 999px;
 }
 
 .segmented button {
   height: 28px;
-  padding: 0 12px;
+  padding: 0 14px;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: 999px;
   background: transparent;
   font-size: 13px;
   font-weight: 500;
@@ -1091,16 +1171,16 @@ select:focus {
 
 .detail-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr 220px;
-  gap: 16px;
-  margin-top: 16px;
+  grid-template-columns: 1fr 1fr 230px;
+  gap: 18px;
+  margin-top: 18px;
 }
 
 .donut-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-  margin-top: 16px;
+  gap: 18px;
+  margin-top: 18px;
 }
 
 .chart-empty {
@@ -1119,7 +1199,7 @@ select:focus {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .bar-name {
@@ -1134,16 +1214,16 @@ select:focus {
 }
 
 .bar-track {
-  height: 4px;
+  height: 8px;
   margin-top: 6px;
-  border-radius: 2px;
+  border-radius: 999px;
   background: var(--surface-muted);
 }
 
 .bar-fill {
   height: 100%;
-  border-radius: 2px;
-  background: var(--accent);
+  border-radius: 999px;
+  background: var(--accent-bright);
 }
 
 /* Recent clicks */
@@ -1154,20 +1234,20 @@ select:focus {
 
 .table-scroll {
   overflow-x: auto;
-  margin: 0 -20px;
+  margin: 0 -24px;
 }
 
 .clicks-table {
   width: 100%;
   min-width: 720px;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .clicks-table th {
-  padding: 8px 20px;
+  padding: 10px 24px;
   text-align: left;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--text-muted);
   background: var(--surface-muted);
@@ -1177,7 +1257,7 @@ select:focus {
 }
 
 .clicks-table td {
-  padding: 10px 20px;
+  padding: 12px 24px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -1226,7 +1306,7 @@ select:focus {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .legend li {
@@ -1236,9 +1316,9 @@ select:focus {
 }
 
 .legend-swatch {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
   flex-shrink: 0;
 }
 
@@ -1285,7 +1365,7 @@ select:focus {
 }
 
 .not-found-code {
-  font-size: 48px;
+  font-size: 72px;
   font-weight: 700;
   color: var(--accent);
   line-height: 1;
@@ -1306,17 +1386,45 @@ select:focus {
   }
 
   .features {
-    gap: 20px;
+    gap: 24px;
+    padding: 0 24px;
+  }
+
+  .landing-hero h1 {
+    font-size: 60px;
   }
 }
 
 @media (max-width: 640px) {
   .landing {
-    padding: 40px 16px 56px;
+    padding: 4px 12px 56px;
+  }
+
+  .landing-hero {
+    padding: 36px 20px 0;
+    border-radius: 24px;
   }
 
   .landing-hero h1 {
-    font-size: 30px;
+    font-size: 46px;
+  }
+
+  .landing-hero > p {
+    font-size: 16px;
+  }
+
+  .route {
+    margin: 16px -20px 0;
+    padding: 0 20px 24px 0;
+  }
+
+  .route svg {
+    height: 84px;
+  }
+
+  .route-stop {
+    padding: 11px 18px;
+    font-size: 17px;
   }
 
   .shorten-row {
@@ -1347,7 +1455,8 @@ select:focus {
 
   .features {
     grid-template-columns: 1fr;
-    margin-top: 48px;
+    margin-top: 40px;
+    padding: 0 20px;
   }
 
   .detail-header {
@@ -1409,7 +1518,7 @@ select:focus {
   .nav-links {
     display: none;
     position: absolute;
-    top: 56px;
+    top: 76px;
     left: 0;
     right: 0;
     flex-direction: column;
@@ -1429,7 +1538,7 @@ select:focus {
   }
 
   h1 {
-    font-size: 22px;
+    font-size: 27px;
   }
 
   .stats-grid {
@@ -1437,11 +1546,11 @@ select:focus {
   }
 
   .stat-card {
-    padding: 14px 16px;
+    padding: 16px 18px;
   }
 
   .stat-value {
-    font-size: 24px;
+    font-size: 30px;
   }
 
   .toolbar {

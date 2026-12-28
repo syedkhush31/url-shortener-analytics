@@ -10,7 +10,12 @@ function Navbar() {
     <header className="navbar">
       <div className="navbar-inner">
         <Link to="/" className="brand" onClick={() => setOpen(false)}>
-          <span className="brand-mark">{BRAND.charAt(0)}</span>
+          <span className="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+              <path d="M3 7h4c6 0 4 10 10 10" />
+              <circle cx="19" cy="17" r="2" />
+            </svg>
+          </span>
           {BRAND}
         </Link>
 

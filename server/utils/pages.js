@@ -13,24 +13,24 @@ const layout = ({ code, title, message }) => `<!DOCTYPE html>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex" />
-  <title>${escapeHtml(title)} · ${BRAND}</title>
+  <title>${escapeHtml(title)} | ${BRAND}</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       min-height: 100vh; display: flex; align-items: center; justify-content: center;
-      padding: 24px; background: #fafafa; color: #0a0a0a;
+      padding: 24px; background: #f0f0ef; color: #232120;
       font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
     }
     .card {
       max-width: 440px; width: 100%; text-align: center; background: #fff;
-      border: 1px solid #e4e4e7; border-radius: 8px; padding: 48px 32px;
+      border: 1px solid #e5e2df; border-radius: 22px; padding: 48px 32px;
     }
-    .code { font-size: 64px; font-weight: 800; color: #2563eb; line-height: 1; }
+    .code { font-size: 64px; font-weight: 800; color: #c9430a; line-height: 1; }
     h1 { margin: 16px 0 8px; font-size: 22px; }
-    p { color: #52525b; line-height: 1.6; }
+    p { color: #66615d; line-height: 1.6; }
     a {
-      display: inline-block; margin-top: 28px; padding: 12px 22px; border-radius: 6px;
-      background: #2563eb; color: #fff; text-decoration: none; font-weight: 600;
+      display: inline-block; margin-top: 28px; padding: 12px 22px; border-radius: 999px;
+      background: #c9430a; color: #fff; text-decoration: none; font-weight: 600;
     }
   </style>
 </head>
